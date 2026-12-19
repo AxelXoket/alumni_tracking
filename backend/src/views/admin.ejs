@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+<h1>Administration</h1>
+<%- include('partials/flash') %>
+<div class="grid grid--3">
+  <% for (const [label, value] of Object.entries(counts)) { %>
+    <div class="card stat"><strong class="stat__value"><%= value %></strong><span class="stat__label"><%= label %></span></div>
+  <% } %>
+</div>
+<% for (const [area, items, key, options] of [['users', users, 'role', roles], ['jobs', jobs, 'status', states]]) { %>
+<section class="card">
+  <h2>Manage <%= area %></h2>
+  <% for (const item of items) { const path = '/' + area + '/' + item.id; %>
+  <div class="admin-row">
+    <a href="<%= path %>"><%= item.name || item.title %></a>
+    <form method="post" action="/admin<%= path %>/<%= key %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <select class="input" name="<%= key %>" aria-label="<%= key %> for <%= item.name || item.title %>">
+        <% for (const option of options) { %><option <%= item[key] === option ? 'selected' : '' %>><%= option %></option><% } %>
+      </select>
+      <button class="btn">Save</button>
+    </form>
+    <% if (area === 'users' && item.id !== account.id) { %>
+      <a class="btn" href="<%= path %>#remove">Review deletion</a>
+    <% } else if (area === 'jobs') { %>
+      <details><summary>Delete job</summary>
+        <form method="post" action="/admin<%= path %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn--danger">Delete with <%= item.applicationCount %> applications</button>
+        </form>
+      </details>
+    <% } %>
+  </div>
+  <% } %>
+</section>
+<% } %>
+<section class="card">
+  <h2>Recent errors</h2>
+  <% if (!errors.length) { %><p>No errors since startup.</p><% } %>
+  <% for (const error of errors) { %><p><time><%= error.time %></time> · <%= error.status %> · <%= error.method %> <code><%= error.route %></code></p><% } %>
+</section>
+<%- include('partials/footer') %>

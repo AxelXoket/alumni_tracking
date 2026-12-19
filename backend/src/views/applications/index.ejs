@@ -6,8 +6,8 @@
 <section class="page-head">
   <div>
     <p class="eyebrow">Career</p>
-    <h1>Applications</h1>
-    <p class="muted">Track who applied where, and move each application through the hiring steps.</p>
+    <h1><%= title %></h1>
+    <p class="muted"><%= personal ? 'Review your notes and track each application.' : 'Review candidates and track application status.' %></p>
   </div>
   <div class="page-head__actions">
     <a class="btn" href="/jobs">Browse jobs</a>
@@ -39,7 +39,7 @@
       </select>
     </label>
 
-    <button class="btn" type="submit">Filter</button><a href="/applications">Clear</a>
+    <button class="btn" type="submit">Filter</button><a href="<%= personal ? '/my-applications' : '/applications' %>">Clear</a>
   </form>
 
   <div class="table-wrap">
@@ -57,6 +57,7 @@
           <td>
             <a href="/jobs/<%= application.jobPostingId %>"><%= application.job.title %></a>
             <div class="person__meta"><%= application.job.company %></div>
+            <% if (personal && application.coverLetter) { %><details><summary>My note</summary><p><%= application.coverLetter %></p></details><% } %>
           </td>
           <td><span class="badge badge--status-<%= application.status %>"><%= application.status %></span></td>
           <td><%= formatDate(application.createdAt) %></td>

@@ -429,4 +429,20 @@ for (const [path, operations] of Object.entries(paths)) {
     op.responses[403] = errorResponse('Access denied');
   }
 }
+const adminErrors = { 401: errorResponse('Sign in first'), 403: errorResponse('Administrator access required') };
+paths['/api/admin/overview'] = { get: {
+  summary: 'Read campus totals, account access and recent errors', security: signed,
+  responses: { ...adminErrors, 200: ok('Administration', summary({
+    counts: { type: 'object', additionalProperties: { type: 'integer' } },
+    users: { type: 'array', items: summary({ id: { type: 'string', format: 'uuid' }, name: userFields.name,
+      role: userFields.role, emailVerified: { type: 'boolean' }, isAlumni: { type: 'boolean' } }) },
+    errors: { type: 'array', maxItems: 15, items: { type: 'object' } },
+  })) },
+} };
+paths['/api/admin/users/{id}/role'] = { patch: {
+  summary: 'Change a membership role', security: signed, parameters: [idParam('Account UUID')],
+  requestBody: { required: true, ...json({ ...summary({ role: userFields.role }), required: ['role'] }) },
+  responses: { ...adminErrors, 200: ok('Updated account', ref('User')), 400: errorResponse('Invalid role'),
+    404: errorResponse('Unknown account'), 409: errorResponse('Last active administrator') },
+} };
 module.exports = document;

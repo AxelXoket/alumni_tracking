@@ -159,6 +159,10 @@ Responses are plain JSON. Lists are arrays, and their size is also in the `X-Tot
 
 Each failure also includes a status, a safe reason, the HTTP method, a redacted path, an ISO timestamp and a request ID matching the `X-Request-Id` header. Access logs exclude query values and personal path segments. Local errors append to `backend/logs/error.logs`. Production reports them to standard error.
 
+### Administration
+
+Administrators can read totals, a restricted account list and up to 15 recent error summaries with `GET /api/admin/overview`. Send `PATCH /api/admin/users/:id/role` with a role to change access. Graduation status is tracked separately.
+
 ### Diagnostics
 
 Start a development server and run these checks against its local port. The browser route redirects to an HTML page returning 404. The diagnostic endpoints are disabled in production.
@@ -258,6 +262,11 @@ curl -X POST http://localhost:3000/api/jobs/<jobId>/applications \
 | `/users` · `/users/:id` | Directory with role statistics, search, role filter, create / edit / delete; profile page |
 | `/announcements` · `/announcements/:id` | Card board with category / priority filters and badges; detail page |
 | `/jobs` · `/jobs/:id` | Job board with work-mode / type filters, post and apply dialogs; job page with its applications |
+| `/dashboard` | My job and application counts, recent notices and profile shortcuts |
+| `/profile` | Edit personal details and check email verification |
+| `/my-jobs`, `/my-applications` | My postings in every state and applications I submitted |
+| `/announcements?mine=1` | Notices published by the signed-in faculty member or administrator |
+| `/admin` | Campus totals, role changes, job moderation and recent errors |
 | `/applications` | Tracking table with per-status statistics, status changes and withdraw |
 
 <p align="center">

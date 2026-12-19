@@ -345,3 +345,11 @@ summary { cursor: pointer; font-weight: 600; }
   .facts dd { margin-bottom: 8px; }
   .btn { white-space: normal; }
 }
+
+.nav--member { border-top: 1px solid #ffffff45; }
+.nav--member .nav__link { min-height: 40px; padding-block: 6px; }
+.admin-row, .admin-row form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-row { border-top: 1px solid var(--border); padding: 12px 0; }
+.admin-row > a:first-child { flex: 1 1 15rem; overflow-wrap: anywhere; }
+.admin-row select { width: auto; }
+.card { min-width: 0; overflow-wrap: anywhere; }

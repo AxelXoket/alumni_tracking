@@ -16,7 +16,7 @@ before(async () => {
   await prepareDatabase();
   origin = 'http://127.0.0.1:' + app.address().port;
   const groups = { users: userModel, announcements: announcementModel, jobs: jobPostingModel, applications: applicationModel };
-  entries = ['/', '/about'];
+  entries = ['/', '/about', '/dashboard', '/profile', '/my-jobs', '/my-applications', '/admin'];
   for (const [area, model] of Object.entries(groups)) {
     const [item] = await model.findAll();
     const base = '/' + area;
@@ -127,6 +127,7 @@ it('submits the same job dialog across membership roles', async () => {
     const token = await require('./helpers/member').tokenFor(user.id);
     const page = await openPage(360, true, token);
     await page.goto(origin + '/jobs');
+    assert.ok(await page.locator('nav a[href="/my-jobs"]').isVisible());
     await page.locator('a[href="/jobs/new"]').click();
     const form = page.locator('#job-form-dialog');
     await form.locator('[name=userId]').selectOption(user.id);

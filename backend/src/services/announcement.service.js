@@ -35,8 +35,8 @@ function parseFilters({ category, priority, search } = {}) {
   return filters;
 }
 
-async function listAnnouncements(query) {
-  return announcementModel.findAll(parseFilters(query));
+async function listAnnouncements(query, publisherId) {
+  return announcementModel.findAll({ ...parseFilters(query), publisherId });
 }
 
 async function getAnnouncement(id) {
@@ -73,6 +73,7 @@ module.exports = {
   CATEGORIES,
   PRIORITIES,
   listAnnouncements,
+  latest: () => announcementModel.latest(),
   getAnnouncement,
   createAnnouncement,
   replaceAnnouncement,

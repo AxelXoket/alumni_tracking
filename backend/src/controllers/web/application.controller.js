@@ -17,7 +17,7 @@ async function index(req, res) {
     [status, applications.filter((item) => item.status === status).length]));
   const jobs = await jobService.listJobs();
   res.render('applications/index', {
-    title: 'Applications',
+    personal: !!res.locals.personal, title: res.locals.personal ? 'My applications' : 'Applications',
     active: 'applications',
     applications: search ? applications.filter((item) =>
       [item.job.title, item.job.company, item.candidate.name].some((value) =>

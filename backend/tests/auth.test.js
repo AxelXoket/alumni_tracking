@@ -98,7 +98,7 @@ it('binds browser forms to the session and checks local redirects', async () => 
   const form = { ...input, _csrf: csrf(page.text), next: '//example.org', confirmPassword: password };
   await browser.post('/register').type('form').send({ ...form, confirmPassword: 'other' }).expect(400);
   const result = await browser.post('/register').type('form').send(form).expect(303);
-  assert.equal(result.headers.location, '/home');
+  assert.equal(result.headers.location, '/dashboard');
   assert.match(result.headers['set-cookie'][0], /HttpOnly.*SameSite=Lax/);
   const logout = await browser.get('/logout').expect(200);
   await browser.get('/api/auth/me').expect(200);

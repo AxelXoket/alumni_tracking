@@ -8,8 +8,8 @@ const { errorText } = require('../lib/web');
 const router = Router();
 const titles = { login: 'Log in', register: 'Create account', logout: 'Log out', activate: 'Activate account' };
 
-function returnTo(value) {
-  return typeof value === 'string' && /^\/(?!\/)[a-zA-Z0-9/-]*$/.test(value) ? value : '/home';
+function returnTo(value, role) {
+  return typeof value === 'string' && /^\/(?!\/)[a-zA-Z0-9/-]*$/.test(value) ? value : !role ? '' : role === 'admin' ? '/admin' : '/dashboard';
 }
 
 function form(req, res, mode, error) {
@@ -48,7 +48,7 @@ for (const mode of ['login', 'register', 'activate', 'logout']) {
       const result = await auth[mode](body);
       if (api) return res.status(mode === 'register' ? 201 : 200).json(result);
       res.cookie(cookieName, result.token, cookie);
-      return res.redirect(303, returnTo(body.next));
+      return res.redirect(303, returnTo(body.next, result.user.role));
     } catch (error) {
       if (api || !(error instanceof HttpError)) throw error;
       res.status(error.status);

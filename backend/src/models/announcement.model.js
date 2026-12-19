@@ -34,7 +34,13 @@ const isUuid = (id) => typeof id === 'string' && UUID_PATTERN.test(id);
 
 class AnnouncementModel {
   /** Newest first; optional exact category / priority and free-text search. */
-  async findAll({ category, priority, search } = {}) {
+  async latest() {
+    const { rows } = await db.getPool().query(
+      `SELECT ${COLUMNS} FROM announcements ORDER BY created_at DESC, id LIMIT 4`);
+    return rows.map(toAnnouncement);
+  }
+
+  async findAll({ category, priority, search, publisherId } = {}) {
     const where = [];
     const params = [];
     if (category) {
@@ -49,6 +55,10 @@ class AnnouncementModel {
       params.push(likePattern(search));
       const n = params.length;
       where.push(`(title ILIKE $${n} OR content ILIKE $${n} OR author ILIKE $${n})`);
+    }
+    if (publisherId) {
+      params.push(publisherId);
+      where.push(`publisher_id = $${params.length}`);
     }
     const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const { rows } = await db

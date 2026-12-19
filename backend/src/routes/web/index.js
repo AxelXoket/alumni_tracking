@@ -19,6 +19,7 @@ router.use((req, res, next) => {
     typeof value === 'string' && value.trim()));
   next();
 });
+router.use(require('../portal'));
 for (const area of ['users', 'announcements', 'jobs', 'applications']) {
   const render = editor(area);
   const checks = require('../../middleware/access').editorChecks(area);

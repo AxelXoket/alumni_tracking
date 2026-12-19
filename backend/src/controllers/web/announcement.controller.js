@@ -4,12 +4,13 @@ const { flashFrom, formAction } = require('../../lib/web');
 /** Web controller for announcements: board page, detail page and form fallbacks. */
 
 async function index(req, res) {
+  const mine = res.locals.can.publish && req.query.mine === '1';
   const [announcements, counts] = await Promise.all([
-    announcementService.listAnnouncements(res.locals.filters),
+    announcementService.listAnnouncements(res.locals.filters, mine ? req.account.id : undefined),
     announcementService.getCategoryCounts(),
   ]);
   res.render('announcements/index', {
-    title: 'Announcements',
+    mine, title: mine ? 'My announcements' : 'Announcements',
     active: 'announcements',
     announcements,
     counts,

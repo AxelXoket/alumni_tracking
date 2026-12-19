@@ -7,7 +7,7 @@
 <section class="page-head">
   <div>
     <p class="eyebrow">Career</p>
-    <h1>Job postings</h1>
+    <h1><%= personal ? title : 'Job postings' %></h1>
     <p class="muted">Find work or share an opening with the community.</p>
   </div>
   <div class="page-head__actions">
@@ -51,7 +51,7 @@
     <label class="field">Status<select class="input" name="state"><option value="">Any</option>
       <% for (const state of ['active','draft','closed']) { %><option <%= filters.state === state ? 'selected' : '' %>><%= state %></option><% } %>
     </select></label>
-    <button class="btn" type="submit">Filter</button><a href="/jobs">Clear</a>
+    <button class="btn" type="submit">Filter</button><a href="<%= personal ? '/my-jobs' : '/jobs' %>">Clear</a>
   </form>
 
   <div class="board" id="job-list">
@@ -90,7 +90,7 @@
 </section>
 
 <% if (account) { %><dialog id="job-form-dialog" class="dialog" aria-labelledby="job-form-title">
-  <form method="post" action="/jobs" data-endpoint="/api/jobs" data-method="POST" data-success="created" class="dialog__body">
+  <form method="post" action="<%= personal ? '/my-jobs' : '/jobs' %>" data-endpoint="<%= personal ? '/api/users/' + account.id + '/jobs' : '/api/jobs' %>" data-method="POST" data-success="created" class="dialog__body">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="job-form-title">Post a job</h2>

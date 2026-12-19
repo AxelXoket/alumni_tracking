@@ -24,12 +24,22 @@
           { key: 'applications', href: '/applications', label: 'Applications' },
           { key: 'about', href: '/about', label: 'About' },
         ]; %>
-        <% if (account) links.push({ key: 'logout', href: '/logout', label: 'Log out' });
+        <% if (account) links.push({ key: 'dashboard', href: '/dashboard', label: 'Dashboard' });
            else links.push({ key: 'login', href: '/login', label: 'Log in' }, { key: 'register', href: '/register', label: 'Register' }); %>
         <% links.filter((link) => account || !['users', 'applications'].includes(link.key)).forEach((link) => { %>
           <a href="<%= link.href %>" <% if (typeof active !== 'undefined' && active === link.key) { %>aria-current="page"<% } %> class="nav__link<%= typeof active !== 'undefined' && active === link.key ? ' is-active' : '' %>"><%= link.label %></a>
         <% }) %>
       </nav>
     </div>
+    <% if (account) { %>
+    <nav class="container nav nav--member" aria-label="Account">
+      <a class="nav__link" href="/profile">Profile</a>
+      <a class="nav__link" href="/my-jobs">My jobs</a>
+      <a class="nav__link" href="/my-applications">My applications</a>
+      <% if (can.publish) { %><a class="nav__link" href="/announcements?mine=1">My announcements</a><% } %>
+      <% if (can.admin) { %><a class="nav__link" href="/admin">Administration</a><% } %>
+      <a class="nav__link" href="/logout">Log out</a>
+    </nav>
+    <% } %>
   </header>
   <main id="main" tabindex="-1" class="container page">

@@ -7,9 +7,9 @@ const { flashFrom, formAction } = require('../../lib/web');
 
 async function index(req, res) {
   if (req.params.userId) await userService.getUser(req.params.userId);
-  const [jobs, users] = await Promise.all([jobService.listJobs({ ...res.locals.filters, status: res.locals.filters.state }, req.params.userId, req.account), res.locals.can.admin ? userService.listUsers() : [req.account].filter(Boolean)]);
+  const [jobs, users] = await Promise.all([jobService.listJobs({ ...res.locals.filters, status: res.locals.filters.state }, req.params.userId, req.account), res.locals.can.admin && !res.locals.personal ? userService.listUsers() : [req.account].filter(Boolean)]);
   res.render('jobs/index', {
-    title: 'Jobs',
+    personal: !!res.locals.personal, title: res.locals.personal ? 'My jobs' : 'Jobs',
     active: 'jobs',
     jobs,
     users,
