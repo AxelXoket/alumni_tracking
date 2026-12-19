@@ -2,8 +2,11 @@ services:
   - type: web
     name: alumni-tracking
     runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
     rootDir: backend
-    buildCommand: npm ci --omit=dev --ignore-scripts
+    buildCommand: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeployTrigger: "off"
@@ -12,8 +15,6 @@ services:
         value: "22.x"
       - key: NODE_ENV
         value: production
-      - key: APP_URL
-        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: SEED_ON_START
@@ -35,8 +36,3 @@ services:
         fromDatabase:
           name: alumni-data
           property: password
-databases:
-  - name: alumni-data
-    postgresMajorVersion: "16"
-    databaseName: alumni_tracking
-    user: alumni_app

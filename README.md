@@ -148,7 +148,7 @@ Register as a student or graduate at `/register`. Sign in at `/login`. The brows
 
 Existing records have no default password. A one-time link sets the first password at `/activate` or `POST /api/auth/activate`. Run `npm run first-admin -- <account-uuid>` from `backend` only for a verified account when no active administrator exists.
 
-Passwords use Argon2id. Sessions last eight hours. Production requires an HTTPS `APP_URL` and a private `JWT_SECRET` with at least 32 random bytes. Development creates a temporary secret if absent. Restarting then ends existing sessions.
+Passwords use Argon2id. Sessions last eight hours. Production requires an HTTPS origin and a private `JWT_SECRET` with at least 32 random bytes. Development creates a temporary secret if absent. Restarting then ends existing sessions.
 
 ### Account email
 
@@ -357,7 +357,7 @@ npm test
 npm run test:browser
 ```
 
-Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. Install development dependencies, including the optional platform binary. Run as a regular user. The runner rejects inherited database settings and does not load the application environment file. Each connection checks the server, port, role, database and run identifier before use. Test files run serially and reload sample data between cases.
+The full suite and browser suite each start a disposable PostgreSQL 16 cluster on a random loopback port. Install development dependencies, including the optional platform binary. Run as a regular user. The runner rejects inherited database settings and does not load the application environment file. Each connection checks the server, port, role, database and run identifier before use. Test files run serially and reload sample data between cases.
 
 | Suite | Tests | Covers |
 |:---|:---:|:---|
@@ -377,17 +377,19 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `upgrade.test.js` | 1 | Rollback, concurrent migration and preservation of older rows |
 | `relations.test.js` | 4 | Parent checks, query intersections, content negotiation and OpenAPI |
 | `pages.test.js` | 4 | Counts, editors, linked views and server filters |
-| `auth.test.js` | 6 | Registration, activation, sessions, form protection and first administrator |
+| `auth.test.js` | 7 | Registration, activation, sessions, form protection, public origin and first administrator |
 | `access.test.js` | 6 | Roles, private records, publication rights, withdrawal and concurrent administrator changes |
-| `portal.test.js` | 5 | Personal lists, profile boundaries, publishing accounts and totals |
+| `portal.test.js` | 6 | Personal lists, profile visibility, work details, publishing accounts and totals |
 | `mail.test.js` | 5 | Email privacy, delivery states, expiry and concurrent password changes |
 | `services.test.js` | 5 | Image validation, weather caching, failure and timeouts |
 | `startup.test.js` | 5 | TLS, interrupted connections, shutdown, empty starts and restore |
 | `contract.test.js` | 3 | API operations, form recovery, populated editors and diagnostics |
-| `gate.test.js` | 3 | Route normalization and missing requests |
-| **Total** | **189** | Includes the three gate checks |
+| `gate.test.js` | 4 | Route coverage and database cleanup |
+| **Total** | **192** | Includes the four gate checks |
 
 The full run checks successful requests for 132 method and path pairs, including the expected errors on the diagnostic and 404 pages. It records the response code and test file for each pair. Seven Chrome tests run separately at 360, 768 and 1440 px and cover keyboard navigation, account recovery, publishing and image restrictions.
+
+Run `node tests/compose.js` from `backend` with a local Docker engine to rehearse startup. The script uses a separate project, random loopback ports and synthetic credentials. It downloads images and packages, creates a test posting, stops PostgreSQL, checks both health endpoints and recreates the containers to verify persistence. It stops the project afterward and leaves its named volume in place. Use `--config-only` to check the Compose configuration without starting services.
 
 The TLS test generates a temporary certificate in memory with OpenSSL. Windows uses the executable bundled with Git for Windows under Program Files. Linux uses `openssl` on the path. Browser tests require Google Chrome. The [CI workflow](.github/workflows/ci.yml) targets Node 22 on Ubuntu. [Action results](https://github.com/AxelXoket/alumni_tracking/actions) are separate from local runs.
 
@@ -398,7 +400,8 @@ The four screenshots above use test records. See [brand.md](brand.md) for the pr
 ```
 alumni_tracking/
 ├── .github/workflows/ci.yml          # checks for main and pull requests
-├── render.yaml                       # deployment template
+├── render-postgres.yaml              # Render database template
+├── render.yaml                       # Render web service template
 ├── docker-compose.yml                # db (PostgreSQL 16) + api, pgdata volume, healthcheck
 ├── .env.example                      # legacy demo example
 ├── ddd.md                            # data design document
@@ -458,13 +461,21 @@ Keep credentials in the environment or an ignored root `.env`. See [account emai
 | `SEED_ON_START` | `false` | Load demo rows only in development when set to `true` |
 | `DATABASE_URL` | Unset | PostgreSQL URL with verified TLS, takes priority over individual DB settings |
 | `DB_SSL`, `DB_CA` | Unset | Enable verified TLS with `true` or supply a trusted CA in PEM format |
-| `APP_URL` | Local HTTP origin | Public HTTPS origin in production |
+| `APP_URL` | Render URL or local HTTP origin | Override the public HTTPS origin in production |
 | `JWT_SECRET` | Temporary in development | Private random value of at least 32 bytes in production |
 | `TRUST_PROXY` | Off | Comma-separated proxy IP addresses or subnets trusted by Express |
 
 ### Deployment templates
 
-The [Render blueprint](render.yaml) defines a Node 22 service and PostgreSQL 16. Deployment requires an HTTPS `APP_URL` and the database's **external** hostname in `DB_HOST`. Render's internal connection uses self-signed certificates. This configuration verifies the server certificate. Restrict database access to the service's outbound addresses. Configure mail before activating the first administrator. See [Render database connections](https://render.com/docs/postgresql-creating-connecting) and [node-postgres TLS](https://node-postgres.com/features/ssl).
+Use the [Render dashboard](https://dashboard.render.com/) with the same workspace and repository for both [Blueprints](https://render.com/docs/blueprint-spec). Review the resource names and select **Free** in Frankfurt. For a zero-cost setup, use a workspace without a payment method. Check the included build minutes and outbound bandwidth before deploying. Render can charge for overages when a payment method is present. Stop if either plan incurs a charge.
+
+1. Apply [render-postgres.yaml](render-postgres.yaml) first. It creates PostgreSQL 16 with external traffic disabled. Use a workspace without an existing `alumni-data` instance or another free database. Disable automatic Blueprint sync so a later sync does not reset access rules.
+2. Apply [render.yaml](render.yaml) for the Node 22 web service. Set `DB_HOST` to the **hostname only** from the database's external address. The service reads the database name, user and password from the existing instance. Keep the password out of the repository. Render supplies `RENDER_EXTERNAL_URL`. Set `APP_URL` only to override it with a custom HTTPS origin.
+3. In the service's Connect menu, copy its [outbound address ranges](https://render.com/docs/outbound-ip-addresses). Allow those ranges on this database. These addresses are shared within the region. The first startup can fail until the rule is in place. Redeploy and check `/api/health` for HTTP 200 and `database.connected` for `true`. Repeat the access check after any database Blueprint sync. The external connection keeps [certificate verification](https://node-postgres.com/features/ssl) enabled because [internal connections](https://render.com/docs/postgresql-creating-connecting) use self-signed certificates.
+4. Configure the Mailtrap HTTP API before email verification, recovery or first administrator setup. Free web services block common SMTP ports. No demo data or administrator password is created. Check `/api/services/status` for optional providers. Web releases are manual.
+5. Free web services have no interactive shell. For the first administrator, register and verify the intended account, then confirm its UUID in the signed-in profile response at `/api/auth/me`. Temporarily allow only your workstation's public IPv4 address as an additional `/32` rule. In a trusted local terminal, supply the external `DATABASE_URL` to this process through a secret manager. From `backend`, run `npm run first-admin -- <account-uuid>` against this new database. Remove the temporary rule and clear the connection setting even if the command fails. Sign in again and check `/admin`.
+
+[Free Render Postgres](https://render.com/docs/free) expires after 30 days. Export any needed data before expiry. Free web services can sleep after 15 minutes of inactivity.
 
 For Coolify, select the root Compose file, set `NODE_ENV=production`, `DB_PASSWORD`, `APP_URL` and `JWT_SECRET`, and route the HTTPS domain to the API container on port 3000. Keep the PostgreSQL volume attached. Only trust the [actual reverse proxy](https://expressjs.com/en/guide/behind-proxies.html). Confirm `/api/health` before routing traffic. Keep a tested backup before migrating.
 

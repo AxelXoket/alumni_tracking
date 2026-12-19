@@ -1,0 +1,8 @@
+databases:
+  - name: alumni-data
+    plan: free
+    region: frankfurt
+    ipAllowList: []
+    postgresMajorVersion: "16"
+    databaseName: alumni_tracking
+    user: alumni_app

@@ -143,3 +143,17 @@ it('requires an explicit active verified account for the first administrator', a
   assert.deepEqual(results.map((item) => item.status).sort(), ['fulfilled', 'rejected']);
   assert.equal((await userModel.findById(candidate.id)).role, 'admin');
 });
+
+it('uses the assigned Render origin unless a custom public origin is configured', () => {
+  const deployment = {
+    NODE_ENV: 'production', JWT_SECRET: password, RENDER: 'true',
+    RENDER_EXTERNAL_URL: 'https://campus.onrender.com',
+  };
+  assert.equal(sessionSettings(deployment).origin, deployment.RENDER_EXTERNAL_URL);
+  const custom = 'https://campus.example.org';
+  assert.equal(sessionSettings({ ...deployment, APP_URL: custom }).origin, custom);
+  assert.throws(() => sessionSettings({ ...deployment, RENDER: 'false' }), /HTTPS/);
+  for (const url of ['http://campus.onrender.com', 'https://campus.onrender.com.invalid', 'https://campus.onrender.com/login']) {
+    assert.throws(() => sessionSettings({ ...deployment, RENDER_EXTERNAL_URL: url }), /origin|HTTPS/);
+  }
+});

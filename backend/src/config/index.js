@@ -18,7 +18,11 @@ function sessionSettings(values) {
   if (production && Buffer.byteLength(values.JWT_SECRET?.trim() || '') < 32) {
     throw new Error('Set JWT_SECRET to at least 32 random bytes in production');
   }
-  const url = new URL(values.APP_URL || 'http://localhost:' + toPort(values.PORT, 3000));
+  const assigned = values.RENDER === 'true' && values.RENDER_EXTERNAL_URL;
+  const url = new URL(values.APP_URL || assigned || 'http://localhost:' + toPort(values.PORT, 3000));
+  if (!values.APP_URL && assigned && !url.hostname.endsWith('.onrender.com')) {
+    throw Error('Check the assigned Render origin');
+  }
   if (url.username || url.password || url.pathname !== '/' || url.search || url.hash ||
       !['http:', 'https:'].includes(url.protocol)) throw Error('Use only the HTTP or HTTPS origin for APP_URL');
   if (production && url.protocol !== 'https:') throw new Error('Set an HTTPS APP_URL in production');
