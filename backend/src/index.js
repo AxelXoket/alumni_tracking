@@ -1,34 +1,55 @@
+const { once } = require('node:events');
 const config = require('./config');
 const createApp = require('./app');
 const db = require('./db/pool');
 const { migrate } = require('./db/migrate');
 const { seed } = require('./db/seed');
 
-let server = null;
-
-async function start() {
-  // bring the schema up to date and load the sample data before accepting traffic
+async function start({ settings = config, signal } = {}) {
   await migrate();
-  if (config.seedOnStart) await seed();
-
-  server = createApp().listen(config.port, config.host, () => {
-    console.log(`${config.appName} listening on http://${config.host}:${config.port} (${config.env})`);
-  });
+  signal?.throwIfAborted();
+  if (settings.seedOnStart) await seed();
+  signal?.throwIfAborted();
+  const server = createApp().listen(settings.port, settings.host);
+  await once(server, 'listening');
+  return server;
 }
 
-function shutdown(signal) {
-  console.log(`${signal} received, shutting down...`);
-  // force exit if open connections keep the server alive for too long
-  setTimeout(() => process.exit(1), 10000).unref();
-  const closeServer = server ? new Promise((resolve) => server.close(resolve)) : Promise.resolve();
-  closeServer.then(() => db.close()).then(() => process.exit(0));
+async function stop(server) {
+  if (server?.listening) {
+    await new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+  }
+  await db.close();
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+async function main() {
+  const controller = new AbortController();
+  const starting = start({ signal: controller.signal });
+  let closing;
+  function shutdown() {
+    if (closing) return closing;
+    controller.abort();
+    const deadline = setTimeout(() => process.exit(1), 10000);
+    deadline.unref();
+    closing = starting.catch(() => null).then(stop).catch(() => {
+      console.error('Shutdown failed');
+      process.exitCode = 1;
+    });
+    return closing;
+  }
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+  try {
+    const server = await starting;
+    if (!controller.signal.aborted) console.log(config.appName + ' listening on port ' + server.address().port);
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      console.error('Startup failed', error.code || error.name);
+      process.exitCode = 1;
+    }
+    await shutdown();
+  }
+}
 
-start().catch(async (err) => {
-  console.error(`Startup failed: ${err.message}`);
-  await db.close().catch(() => {});
-  process.exit(1);
-});
+if (require.main === module) main();
+module.exports = { start, stop };

@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: alumni-tracking
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci --omit=dev --ignore-scripts
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22.x"
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_ON_START
+        value: "false"
+      - key: DB_SSL
+        value: "true"
+      # Use the external database hostname for certificate validation.
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        fromDatabase:
+          name: alumni-data
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: alumni-data
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: alumni-data
+          property: password
+databases:
+  - name: alumni-data
+    postgresMajorVersion: "16"
+    databaseName: alumni_tracking
+    user: alumni_app

@@ -3,14 +3,13 @@ name: alumni-tracking
 services:
   db:
     image: postgres:16-alpine
-    container_name: alumni-tracking-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-alumni_app}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-alumni_app_pw}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME:-alumni_tracking}
     ports:
-      - "${DB_EXTERNAL_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_EXTERNAL_PORT:-5432}:5432"
     volumes:
       # named volume: the data survives `docker compose down` and rebuilds
       - pgdata:/var/lib/postgresql/data
@@ -22,23 +21,35 @@ services:
 
   api:
     build: ./backend
-    container_name: alumni-tracking-api
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      NODE_ENV: ${NODE_ENV:-production}
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 3000
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-3000}}
+      JWT_SECRET: ${JWT_SECRET:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      CAMPUS_WEATHER: ${CAMPUS_WEATHER:-true}
+      MAIL_MODE: ${MAIL_MODE:-capture}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAILTRAP_TOKEN: ${MAILTRAP_TOKEN:-}
+      MAILTRAP_USER: ${MAILTRAP_USER:-}
+      MAILTRAP_PASSWORD: ${MAILTRAP_PASSWORD:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      AVATAR_SOURCE_HOSTS: ${AVATAR_SOURCE_HOSTS:-}
       APP_NAME: ${APP_NAME:-Alumni Tracking System}
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: ${DB_USER:-alumni_app}
-      DB_PASSWORD: ${DB_PASSWORD:-alumni_app_pw}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
       DB_NAME: ${DB_NAME:-alumni_tracking}
-      SEED_ON_START: ${SEED_ON_START:-true}
+      SEED_ON_START: ${SEED_ON_START:-false}
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
 
 volumes:
   pgdata:

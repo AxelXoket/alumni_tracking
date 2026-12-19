@@ -28,8 +28,6 @@ router.use(['/api/users', '/api/announcements', '/api/jobs', '/api/applications'
   next();
 });
 
-router.get('/health', system.health);
-router.get('/api/health', system.health);
 router.get(['/hello', '/hello/:name'], system.hello);
 router.get('/sum/:number1/:number2', system.sum);
 

@@ -190,7 +190,7 @@ const document = {
       get: {
         tags: ['System'],
         summary: 'Health check',
-        responses: { 200: ok('Service health', ref('Health')) },
+        responses: { 200: ok('Service health', ref('Health')), 503: ok('Database unavailable', ref('Health')) },
       },
     },
     '/hello/{name}': {
@@ -383,6 +383,11 @@ Object.assign(paths,
   relatedPaths('/api/users/{userId}/jobs/{jobId}/applications', applications, 'ApplyInput'),
 );
 paths['/health'] = paths['/api/health'];
+paths['/live'] = paths['/api/live'] = { get: {
+  summary: 'Process liveness', responses: { 200: ok('Alive', summary({
+    status: { type: 'string', enum: ['alive'] }, uptime: { type: 'object' }, timestamp: { type: 'string', format: 'date-time' },
+  })) },
+} };
 const text = { schema: { type: 'string' } };
 paths['/hello'] = { get: { summary: 'Default greeting', responses: {
   200: { description: 'Greeting', content: { 'text/plain': text } },

@@ -8,14 +8,14 @@ let pool = null;
 function getPool() {
   if (!pool) {
     pool = new Pool({ ...config.db, max: 10, connectionTimeoutMillis: 3000, idleTimeoutMillis: 30000 });
-    pool.on('error', (err) => console.error('Unexpected PostgreSQL client error:', err.message));
+    pool.on('error', () => console.error('PostgreSQL connection lost'));
   }
   return pool;
 }
 
 async function ping() {
   try {
-    await getPool().query('SELECT 1');
+    await getPool().query({ text: 'SELECT 1', query_timeout: 2000 });
     return true;
   } catch {
     return false;

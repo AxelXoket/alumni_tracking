@@ -19,7 +19,7 @@
 
 ---
 
-Alumni Tracking System is a Node.js / Express application that keeps a department's **alumni, students, faculty and administrators** in one place. It exposes a documented **REST API** (Swagger UI included), serves **server-rendered pages** for managing the data in a browser, and stores everything in **PostgreSQL 16**. The whole stack starts with a single `docker compose up --build`.
+Alumni Tracking System is a Node.js / Express application that keeps a department's **alumni, students, faculty and administrators** in one place. It exposes a documented **REST API** (Swagger UI included), serves **server-rendered pages** for managing the data in a browser, and stores everything in **PostgreSQL 16**. Configure the database password before starting Compose.
 
 The project was built week by week as course work. It started with an in-memory user API, moved to an MVC structure, then to PostgreSQL with migrations, and finally added relations between tables: job postings and applications.
 
@@ -91,17 +91,22 @@ Errors are thrown as `HttpError` and formatted in one place. API routes always g
 ### Prerequisites
 
 - **Docker** with Docker Compose v2
-- or **Node.js 20+** (22 LTS recommended) and a PostgreSQL 16 server for running without Docker
+- or **Node.js 22+** and PostgreSQL 16 for running without Docker
+
+### First start
+
+Set `DB_PASSWORD` to a private random value in a new, untracked `.env` file at the repository root. Use the existing database password when reusing a volume. For a local demo, add `SEED_ON_START=true`. Leave it off for an empty installation. The legacy example contains old demo defaults. Use the [configuration table](#configuration) for current settings.
 
 ### Run with Docker
 
 ```bash
 git clone https://github.com/AxelXoket/alumni_tracking.git
 cd alumni_tracking
+# Set DB_PASSWORD in .env before starting.
 docker compose up --build
 ```
 
-Compose starts PostgreSQL, waits for `pg_isready`, then builds and starts the API. On start, the API applies pending migrations and loads the sample data. No `.env` file is needed; every default is listed in [`.env.example`](.env.example).
+Compose starts PostgreSQL, waits for readiness and starts the API. Migrations finish before the HTTP port opens. Both published ports bind to loopback.
 
 | URL | Description |
 |:---|:---|
@@ -115,18 +120,18 @@ Compose starts PostgreSQL, waits for `pg_isready`, then builds and starts the AP
 
 Stop with `docker compose down`. Add `-v` to also delete the database volume.
 
-### Run without Docker
+### Run the API locally
 
 ```bash
 docker compose up -d db        # or point DB_* at your own PostgreSQL
 cd backend
-npm install
-npm run dev                    # migrates, seeds and restarts on file changes
+npm ci
+npm run dev                    # migrate, listen and restart on file changes
 ```
 
 | Script | Description |
 |:---|:---|
-| `npm start` | Migrate, seed and start the server |
+| `npm start` | Migrate and start the server |
 | `npm run dev` | Same as start, restarting on file changes |
 | `npm run migrate` | Apply pending migrations only |
 | `npm run seed` | Load the sample data only (idempotent) |
@@ -206,7 +211,8 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 
 | Endpoint | Description |
 |:---|:---|
-| `GET /api/health` (also `/health`) | Status, uptime, runtime info, database connectivity |
+| `GET /api/health` (also `/health`) | Readiness with database connectivity, 200 when ready or 503 when degraded |
+| `GET /api/live` (also `/live`) | Process liveness, uptime and timestamp without a database query |
 | `GET /hello` | Plain text greeting. Named greetings and sums support `Accept: text/plain`. |
 | `GET /hello/:name` | Greeting for `name` (max 50 characters) |
 | `GET /sum/:number1/:number2` | Adds two numbers; `400` if either is not a number |
@@ -367,7 +373,7 @@ Browser checks run separately. See [brand.md](brand.md) for the project identity
 ```
 alumni_tracking/
 ├── docker-compose.yml                # db (PostgreSQL 16) + api, pgdata volume, healthcheck
-├── .env.example                      # every setting with its default
+├── .env.example                      # legacy demo example
 ├── ddd.md                            # data design document
 ├── assets/                           # README screenshots
 └── backend/
@@ -377,7 +383,7 @@ alumni_tracking/
     │   ├── css/main.css              # burgundy / off-white theme, square corners
     │   └── js/app.js                 # dialogs, API form submits, live filters
     ├── src/
-    │   ├── index.js                  # migrate → seed → listen, graceful shutdown
+    │   ├── index.js                  # migrate → optional seed → listen, graceful shutdown
     │   ├── app.js                    # Express app: Helmet, CORS, Morgan, parsers, routes
     │   ├── config/index.js           # environment settings
     │   ├── controllers/
@@ -404,11 +410,11 @@ alumni_tracking/
 
 ## Configuration
 
-Every value is optional. Docker Compose and the app fall back to the defaults below. Copy `.env.example` to `.env` in the repository root to change them.
+Keep credentials in the environment or an ignored root `.env`. See [account email](#account-email) and [campus services](#campus-services) for optional integrations.
 
 | Variable | Default | Description |
 |:---|:---|:---|
-| `NODE_ENV` | `development` (`production` in Docker) | Runtime mode |
+| `NODE_ENV` | `development` | Runtime mode |
 | `PORT` | `3000` | Port the API listens on |
 | `HOST` | `0.0.0.0` | Interface to bind |
 | `APP_NAME` | `Alumni Tracking System` | Name shown in pages and responses |
@@ -416,10 +422,23 @@ Every value is optional. Docker Compose and the app fall back to the defaults be
 | `DB_HOST` | `localhost` (`db` in Docker) | PostgreSQL host |
 | `DB_PORT` | `5432` | PostgreSQL port |
 | `DB_USER` | `alumni_app` | PostgreSQL user |
-| `DB_PASSWORD` | `alumni_app_pw` | PostgreSQL password |
+| `DB_PASSWORD` | Required for DB settings | PostgreSQL password |
 | `DB_NAME` | `alumni_tracking` | Database name |
 | `DB_EXTERNAL_PORT` | `5432` | Host port published for PostgreSQL |
-| `SEED_ON_START` | `true` | Load the sample data on every start |
+| `SEED_ON_START` | `false` | Load demo rows only in development when set to `true` |
+| `DATABASE_URL` | Unset | PostgreSQL URL with verified TLS, takes priority over individual DB settings |
+| `DB_SSL`, `DB_CA` | Unset | Enable verified TLS with `true` or supply a trusted CA in PEM format |
+| `APP_URL` | Local HTTP origin | Public HTTPS origin in production |
+| `JWT_SECRET` | Temporary in development | Private random value of at least 32 bytes in production |
+| `TRUST_PROXY` | Off | Comma-separated proxy IP addresses or subnets trusted by Express |
+
+### Deployment templates
+
+The [Render blueprint](render.yaml) defines a Node 22 service and PostgreSQL 16. Deployment requires an HTTPS `APP_URL` and the database's **external** hostname in `DB_HOST`. Render's internal connection uses self-signed certificates. This configuration verifies the server certificate. Restrict database access to the service's outbound addresses. Configure mail before activating the first administrator. See [Render database connections](https://render.com/docs/postgresql-creating-connecting) and [node-postgres TLS](https://node-postgres.com/features/ssl).
+
+For Coolify, select the root Compose file, set `NODE_ENV=production`, `DB_PASSWORD`, `APP_URL` and `JWT_SECRET`, and route the HTTPS domain to the API container on port 3000. Keep the PostgreSQL volume attached. Only trust the [actual reverse proxy](https://expressjs.com/en/guide/behind-proxies.html). Confirm `/api/health` before routing traffic. Keep a tested backup before migrating.
+
+These files describe intended settings. No public deployment is recorded here.
 
 ## Weekly Progress
 

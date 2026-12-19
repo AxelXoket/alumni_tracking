@@ -363,22 +363,13 @@ Seeding runs in two steps (`backend/src/db/seed.js`):
      the same `build` / `create` helpers.
 
 All inserts use `ON CONFLICT DO NOTHING`. Seeding fills an empty database and
-never overwrites rows changed through the app. It runs on every start unless
-`SEED_ON_START=false`, and can be run by hand with `npm run seed`.
+never overwrites rows changed through the app. Automatic seeding requires development mode and
+`SEED_ON_START=true`. Run `npm run seed` manually for a local demo.
 
 ## 9. Configuration
 
-| Variable | Default | Used for |
-| --- | --- | --- |
-| `DB_HOST` | `localhost` (`db` inside Compose) | database host |
-| `DB_PORT` | `5432` | database port |
-| `DB_USER` | `alumni_app` | login role (also `POSTGRES_USER` for the container) |
-| `DB_PASSWORD` | `alumni_app_pw` | password (also `POSTGRES_PASSWORD`) |
-| `DB_NAME` | `alumni_tracking` | database name (also `POSTGRES_DB`) |
-| `SEED_ON_START` | `true` | load the sample data on start |
-
-Real secrets belong in `.env`, which git ignores. Only `.env.example` is
-committed.
+See [database settings](README.md#configuration). The database URL uses verified TLS.
+Compose stores PostgreSQL data in the named `pgdata` volume.
 
 ## 10. How the application uses the database
 

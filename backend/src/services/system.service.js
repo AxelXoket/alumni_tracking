@@ -18,16 +18,22 @@ function formatDuration(totalSeconds) {
   return parts.join(' ');
 }
 
-async function getHealth() {
+function getLiveness() {
   const uptimeSeconds = Math.floor((Date.now() - startedAt) / 1000);
-  const databaseUp = await db.ping();
   return {
-    // the API keeps working without the database, so report "degraded" instead of failing
-    status: databaseUp ? 'ok' : 'degraded',
+    status: 'alive',
     service: config.appName,
     environment: config.env,
     uptime: { seconds: uptimeSeconds, readable: formatDuration(uptimeSeconds) },
     timestamp: new Date().toISOString(),
+  };
+}
+
+async function getHealth() {
+  const databaseUp = await db.ping();
+  return {
+    ...getLiveness(),
+    status: databaseUp ? 'ok' : 'degraded',
     runtime: {
       node: process.version,
       platform: os.platform(),
@@ -67,4 +73,4 @@ function sum(rawA, rawB) {
   return { operation: 'sum', number1: a, number2: b, result };
 }
 
-module.exports = { getHealth, greet, sum, formatDuration };
+module.exports = { getLiveness, getHealth, greet, sum, formatDuration };

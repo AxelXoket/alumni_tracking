@@ -2,7 +2,12 @@ const systemService = require('../../services/system.service');
 const { ok } = require('../../lib/reply');
 
 async function health(req, res) {
-  ok(res, await systemService.getHealth());
+  const body = await systemService.getHealth();
+  ok(res, body, body.database.connected ? 200 : 503);
+}
+
+function live(req, res) {
+  ok(res, systemService.getLiveness());
 }
 
 function hello(req, res) {
@@ -19,4 +24,4 @@ function sum(req, res) {
   ok(res, value);
 }
 
-module.exports = { health, hello, sum };
+module.exports = { live, health, hello, sum };

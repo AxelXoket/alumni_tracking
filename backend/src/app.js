@@ -17,6 +17,7 @@ function createApp({ logs, mail, weather, media, production = config.isProductio
   app.locals.mail = mail || require('./services/mail.service').createMailer(
     config.isTest ? {} : process.env);
 
+  app.set('trust proxy', config.trustedProxies);
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
   app.disable('x-powered-by');
@@ -37,6 +38,9 @@ function createApp({ logs, mail, weather, media, production = config.isProductio
     }),
   );
   app.use(cors({ origin: config.session.origin, credentials: true }));
+  const system = require('./controllers/api/system.controller');
+  app.get(['/health', '/api/health'], system.health);
+  app.get(['/live', '/api/live'], system.live);
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: config.isProduction ? '1h' : 0 }));
