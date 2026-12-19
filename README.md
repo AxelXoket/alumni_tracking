@@ -10,7 +10,7 @@
     <img src="https://img.shields.io/badge/docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
     <img src="https://img.shields.io/badge/openapi-3.0-6BA539?style=flat-square&logo=openapiinitiative&logoColor=white" alt="OpenAPI">
     <img src="https://img.shields.io/badge/version-0.6.0-7a1f2e?style=flat-square" alt="Version">
-    <img src="https://img.shields.io/badge/tests-129_passed-success?style=flat-square" alt="Tests">
+    <img src="https://img.shields.io/badge/tests-node%3Atest-446255?style=flat-square" alt="Tests">
   </p>
   <p align="center">
     <img src="assets/jobs.png" alt="Alumni Tracking System - job postings" width="820">
@@ -36,7 +36,7 @@ The project was built week by week as course work. It started with an in-memory 
 - **Burgundy / Off-White Design** - Custom stylesheet with serif headings, square corners on every element, no UI framework and no external assets
 - **Swagger Documentation** - Full OpenAPI 3.0 document at `/api/docs`, including schemas, filters and error responses
 - **One-Command Startup** - Docker Compose waits for the database healthcheck, then the API migrates, seeds and starts; data lives in a named volume
-- **Tested Against Real PostgreSQL** - 129 integration, model and isolation tests with `node:test` + Supertest on a separate test database
+- **Tested Against Real PostgreSQL** - Integration, model and isolation tests with `node:test` + Supertest on a separate test database
 
 ## Architecture
 
@@ -138,6 +138,20 @@ Responses are plain JSON. Lists are arrays, and their size is also in the `X-Tot
 
 ```json
 { "error": "Bad Request", "message": "Validation failed", "details": [{ "field": "email", "message": "email is required" }] }
+```
+
+Each failure also includes a status, a safe reason, the HTTP method, a redacted path, an ISO timestamp and a request ID matching the `X-Request-Id` header. Access logs exclude query values and personal path segments. Local errors append to `backend/logs/error.logs`. Production reports them to standard error.
+
+### Diagnostics
+
+Start a development server and run these checks against its local port. The browser route redirects to an HTML page returning 404. The diagnostic endpoints are disabled in production.
+
+```bash
+curl -i http://127.0.0.1:3000/api/user
+curl -i -X DELETE http://127.0.0.1:3000/api/users
+curl -i -H "Content-Type: application/json" -d "{" http://127.0.0.1:3000/api/users
+curl -iL -H "Accept: text/html" http://127.0.0.1:3000/missing
+curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 ```
 
 ### System
@@ -279,7 +293,8 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `applications.api.test.js` | 11 | Apply, 409 body, concurrent duplicate requests, status changes, cascades |
 | `applications.web.test.js` | 5 | Tracking page, form fallbacks, duplicate message |
 | `isolation.test.js` | 5 | Database identity, ports, TCP, DNS and UDP |
-| **Total** | **129** | |
+| `errors.test.js` | 9 | Private data, request IDs, diagnostics and error reporting |
+| **Total** | **138** | |
 
 ## Project Structure
 

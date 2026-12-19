@@ -112,7 +112,9 @@ describe('unknown routes', () => {
   });
 
   it('returns an HTML 404 page for browsers', async () => {
-    const res = await request(app).get('/does-not-exist').set('Accept', 'text/html').expect(404);
+    const redirect = await request(app).get('/does-not-exist').set('Accept', 'text/html').expect(302);
+    assert.match(redirect.headers.location, /^\/404\?/);
+    const res = await request(app).get(redirect.headers.location).set('Accept', 'text/html').expect(404);
     assert.match(res.text, /Page not found/);
   });
 });

@@ -4,8 +4,8 @@ const http = require('node:http');
 const createApp = require('../../src/app');
 const { allow, host } = require('./network');
 
-module.exports = function testServer() {
-  const server = http.createServer(createApp());
+module.exports = function testServer(options) {
+  const server = http.createServer(createApp(options));
   before(async () => {
     server.listen(0, host);
     await once(server, 'listening');

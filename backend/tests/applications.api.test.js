@@ -33,7 +33,10 @@ describe('POST /api/jobs/:id/applications (nested, many-to-many)', () => {
   it('returns 409 with the specified body when the user applies twice', async () => {
     await request(app).post(`/api/jobs/${job.id}/applications`).send({ userId: AYSE }).expect(201);
     const res = await request(app).post(`/api/jobs/${job.id}/applications`).send({ userId: AYSE }).expect(409);
-    assert.deepEqual(res.body, { error: 'Conflict', message: 'User has already applied for this job posting' });
+    assert.equal(res.body.error, 'Conflict');
+    assert.equal(res.body.message, 'User has already applied for this job posting');
+    assert.equal(res.body.status, 409);
+    assert.equal(res.body.requestId, res.headers['x-request-id']);
   });
 
   it('is protected by the UNIQUE (user_id, job_posting_id) constraint as well', async () => {

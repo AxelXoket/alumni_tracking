@@ -23,9 +23,7 @@ class HttpError extends Error {
   }
 
   /**
-   * Duplicate job application. The week 6 specification fixes the response
-   * body to { error: "Conflict", message: "User has already applied for this
-   * job posting" }, which is exactly what the error handler sends for it.
+   * Keep the original conflict message for existing clients.
    */
   static alreadyApplied() {
     return new HttpError(409, 'User has already applied for this job posting');

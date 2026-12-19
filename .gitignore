@@ -8,6 +8,7 @@ node_modules/
 
 # logs and coverage
 *.log
+*.logs
 npm-debug.log*
 coverage/
 

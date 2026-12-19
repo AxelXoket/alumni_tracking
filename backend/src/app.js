@@ -2,18 +2,19 @@ const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
-const morgan = require('morgan');
+const { requests } = require('./middleware/requests');
 const config = require('./config');
 const routes = require('./routes');
 const notFound = require('./middleware/not-found');
 const errorHandler = require('./middleware/error-handler');
 
-function createApp() {
+function createApp({ logs, production = config.isProduction } = {}) {
   const app = express();
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
   app.disable('x-powered-by');
+  app.use(requests(logs));
 
   app.use(
     helmet({
@@ -28,12 +29,24 @@ function createApp() {
     }),
   );
   app.use(cors());
-  if (!config.isTest) app.use(morgan(config.isProduction ? 'combined' : 'dev'));
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: config.isProduction ? '1h' : 0 }));
 
   app.locals.appName = config.appName;
+
+  app.get(['/404', '/404.html'], (req, res) => {
+    const origin = String(req.query.path || '').split('?')[0].slice(0, 200);
+    const reason = notFound.hint({ path: origin, method: 'GET' });
+    const message = origin ? origin + ' - ' + reason : 'Check the link and try again.';
+    res.status(404).render('error', { title: 'Page not found', status: 404, message });
+  });
+  if (!production) {
+    app.get(['/error-test', '/api/error-test'], (req, res, next) => {
+      const status = /^5\d\d$/.test(req.query.status) ? Number(req.query.status) : 500;
+      next(Object.assign(new Error('Local diagnostic'), { status }));
+    });
+  }
 
   app.use(routes);
   app.use(notFound);

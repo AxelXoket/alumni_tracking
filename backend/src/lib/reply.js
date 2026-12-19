@@ -1,4 +1,5 @@
 const { STATUS_CODES } = require('http');
+const { routeLabel } = require('../middleware/requests');
 
 /**
  * JSON response helpers.
@@ -24,7 +25,11 @@ function created(res, data) {
 }
 
 function failure(res, status, message, details) {
-  const body = { error: STATUS_CODES[status] || 'Error', message };
+  const body = {
+    error: STATUS_CODES[status] || 'Error', message, status, reason: details?.[0]?.message || message,
+    method: res.req.method, path: routeLabel(res.req),
+    timestamp: new Date().toISOString(), requestId: res.locals.requestId,
+  };
   if (details !== undefined) body.details = details;
   return res.status(status).json(body);
 }
