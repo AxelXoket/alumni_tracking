@@ -3,6 +3,7 @@ const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
 const { member: request } = require('./helpers/member');
+const { getPool } = require('../src/db/pool');
 const testServer = require('./helpers/server');
 const { userModel } = require('../src/models/user.model');
 const jobPostingFactory = require('../src/db/factories/job-posting.factory');
@@ -115,6 +116,9 @@ describe('cascading deletes', () => {
     const created = await submitter.post(`/api/jobs/${job.id}/applications`).send({ userId: AYSE }).expect(201);
     await request(app).delete(`/api/jobs/${job.id}`).expect(200);
     await request(app).get(`/api/applications/${created.body.id}`).expect(404);
+    const remaining = await getPool().query('SELECT id FROM applications');
+    assert.ok(remaining.rowCount > 0);
+    assert.ok(!remaining.rows.some((row) => row.id === created.body.id));
   });
 
   it('deleting a user deletes their applications', async () => {
@@ -122,6 +126,9 @@ describe('cascading deletes', () => {
     const created = await (await asUser(app, temp.id)).post(`/api/jobs/${job.id}/applications`).send({ userId: temp.id }).expect(201);
     await request(app).delete(`/api/users/${temp.id}`).expect(200);
     await request(app).get(`/api/applications/${created.body.id}`).expect(404);
+    const remaining = await getPool().query('SELECT id FROM applications');
+    assert.ok(remaining.rowCount > 0);
+    assert.ok(!remaining.rows.some((row) => row.id === created.body.id));
     await request(app).get(`/api/jobs/${job.id}`).expect(200);
   });
 });

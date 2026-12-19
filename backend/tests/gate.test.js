@@ -35,3 +35,23 @@ it('excludes failed posts, sign-in redirects and unrelated errors from route cov
   assert.ok(!qualifies('GET /admin', 500));
   assert.ok(!qualifies('GET /admin', 302, '/404'));
 });
+
+it('retries a busy database directory only after its own shutdown', async () => {
+  const { stopDatabase } = require('./run');
+  const folder = 'test-run';
+  const busy = { code: 'EBUSY', syscall: 'rmdir', path: folder };
+  const calls = [];
+  const stop = async (error, remove = (...args) => calls.push(args)) =>
+    stopDatabase({ stop: async () => { throw error; } }, folder, remove);
+  await stop(busy);
+  assert.equal(calls.length, 1);
+  const [[path, options]] = calls;
+  assert.equal(path, folder);
+  assert.ok(options.recursive && options.maxRetries > 0 && options.retryDelay > 0);
+  for (const change of [{ code: 'EPERM' }, { syscall: 'unlink' }, { path: folder + '-other' }]) {
+    await assert.rejects(stop({ ...busy, ...change }), change);
+  }
+  await assert.rejects(stop(busy, async () => { throw new Error('Still locked'); }), /Still locked/);
+  await stopDatabase({ stop: async () => {} }, folder, () => assert.fail('Unexpected cleanup'));
+  assert.equal(calls.length, 1);
+});

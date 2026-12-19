@@ -33,3 +33,5 @@ jobs:
         run: npm test
       - name: Check browser journeys in headless Chrome
         run: npm run test:browser
+      - name: Check isolated Compose startup and database recovery
+        run: node tests/compose.js

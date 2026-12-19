@@ -40,8 +40,10 @@ describe('application form fallbacks', () => {
     const form = { jobPostingId: JOB_ID, userId: AYSE };
     await (await asUser(app, AYSE)).post('/applications').type('form').send(form).expect(303);
     const res = await (await asUser(app, AYSE)).post('/applications').type('form').send(form).expect(303);
-    assert.match(res.headers.location, /error=/);
-    assert.match(decodeURIComponent(res.headers.location.replace(/\+/g, ' ')), /already applied/);
+    const redirect = new URL(res.headers.location, 'http://localhost');
+    assert.equal(redirect.origin, 'http://localhost');
+    assert.equal(redirect.pathname, '/applications');
+    assert.match(redirect.searchParams.get('error'), /already applied/);
   });
 
   it('POST /applications/:id/status changes the status', async () => {

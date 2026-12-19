@@ -3,7 +3,7 @@ const { assertNoExternalDatabase, testDatabase } = require('../src/config/test-d
 const { randomBytes } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
-const { mkdtemp } = require('node:fs/promises');
+const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
@@ -15,6 +15,16 @@ async function freePort() {
   server.close();
   await once(server, 'close');
   return String(port);
+}
+
+// Windows can retain a handle briefly after the temporary server exits.
+async function stopDatabase(server, directory, remove = rm) {
+  try {
+    await server.stop();
+  } catch (error) {
+    if (error.code !== 'EBUSY' || error.syscall !== 'rmdir' || error.path !== directory) throw error;
+    await remove(directory, { recursive: true, maxRetries: 10, retryDelay: 100 });
+  }
 }
 
 async function main() {
@@ -65,10 +75,12 @@ async function main() {
     process.exitCode = code ?? 1;
   } finally {
     ports.delete(target.port);
-    await server.stop();
+    await stopDatabase(server, runDir);
   }
 }
-main().catch((err) => {
+if (require.main === module) main().catch((err) => {
   console.error(err);
   process.exitCode = 1;
 });
+
+module.exports = { stopDatabase };

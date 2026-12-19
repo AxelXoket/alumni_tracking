@@ -65,7 +65,10 @@ describe('job form fallbacks', () => {
   it('applying twice redirects with the "already applied" message', async () => {
     await (await asUser(app, AYSE)).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
     const res = await (await asUser(app, AYSE)).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
-    assert.match(decodeURIComponent(res.headers.location.replace(/\+/g, ' ')), /already applied/);
+    const redirect = new URL(res.headers.location, 'http://localhost');
+    assert.equal(redirect.origin, 'http://localhost');
+    assert.equal(redirect.pathname, '/jobs/' + JOB_ID);
+    assert.match(redirect.searchParams.get('error'), /already applied/);
   });
 
   it('POST /jobs/:id/delete removes the job', async () => {

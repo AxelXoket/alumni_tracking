@@ -2,6 +2,7 @@ const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
 const { member: request } = require('./helpers/member');
+const { getPool } = require('../src/db/pool');
 const testServer = require('./helpers/server');
 const jobPostingFactory = require('../src/db/factories/job-posting.factory');
 
@@ -137,5 +138,8 @@ describe('/api/jobs', () => {
     const created = await request(app).post(`/api/users/${MERT}/jobs`).send(jobPayload()).expect(201);
     await request(app).delete(`/api/users/${MERT}`).expect(200);
     await request(app).get(`/api/jobs/${created.body.id}`).expect(404);
+    const remaining = await getPool().query('SELECT id FROM job_postings');
+    assert.ok(remaining.rowCount > 0);
+    assert.ok(!remaining.rows.some((row) => row.id === created.body.id));
   });
 });

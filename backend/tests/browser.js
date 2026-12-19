@@ -182,8 +182,11 @@ it('signs up, verifies an address and recovers access without JavaScript', async
   await submitPassword(password);
   await page.waitForURL('**/dashboard');
   assert.match(await page.innerText('main'), /captured/);
+  assert.equal(await page.innerText('.page-head h1 + p'), 'Email verification pending');
   await visit();
   assert.match(await page.innerText('main'), /Email verified/);
+  await page.goto(origin + '/dashboard');
+  assert.equal(await page.innerText('.page-head h1 + p'), 'Email verified');
   await page.goto(origin + '/logout');
   await page.click('main button[type=submit]');
   await page.goto(origin + '/login');
