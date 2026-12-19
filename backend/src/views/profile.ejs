@@ -1,5 +1,6 @@
 <%- include('partials/header') %>
 <section class="card editor">
+  <%- include('partials/avatar', { person: account, large: true }) %>
   <div><p class="eyebrow">My profile</p><h1><%= account.name %></h1>
     <p><%= account.email %> · <%= account.role %> · <%= account.emailVerified ? 'Verified' : 'Verification pending' %></p></div>
   <%- include('partials/flash') %>
@@ -7,6 +8,11 @@
   <form method="post" action="/profile">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <%- include('partials/fields') %>
+    <% if (media.sources.length) { %>
+      <label class="field">New profile image URL<input type="url" class="input" name="avatarUrl" maxlength="500"></label>
+      <small>Use a public image from <%= media.sources.join(', ') %>.</small>
+      <small>Saving sends the image URL to Cloudinary.</small>
+    <% } %>
     <button class="btn btn--primary">Save profile</button>
   </form>
 </section>

@@ -4,7 +4,7 @@
 
 <section class="card profile">
   <div class="profile__head">
-    <span class="avatar avatar--lg" aria-hidden="true"><%= user.name.split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase() %></span>
+    <%- include('../partials/avatar', { person: user, large: true }) %>
     <div>
       <h1><%= user.name %></h1>
       <span class="badge badge--<%= user.role %>"><%= user.role %></span>

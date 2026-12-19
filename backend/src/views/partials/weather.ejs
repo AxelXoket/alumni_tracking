@@ -1,0 +1,9 @@
+<article class="card">
+  <h2><%= campus.campus %> campus</h2>
+  <% const reading = campus.observation; if (reading) { %>
+    <p><strong><%= reading.temperature %> °C</strong> · <%= reading.description %> · Wind <%= reading.wind %> km/h</p>
+    <% if (campus.status === 'stale') { %><p>Update failed. Showing the last reading.</p><% } %>
+    <time datetime="<%= reading.measuredAt %>"><%= new Date(reading.measuredAt).toLocaleString('en-GB', { timeZone: 'Europe/Istanbul' }) %> Istanbul</time>
+  <% } else { %><p>Weather unavailable.</p><% } %>
+  <p><a href="https://open-meteo.com/" rel="noreferrer">Weather data by <%= campus.source %></a></p>
+</article>

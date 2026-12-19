@@ -1,6 +1,5 @@
 <%- include('../partials/header') %>
 <%
-  const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const formatDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 %>
 <section class="page-head">
@@ -51,7 +50,7 @@
         <tr data-item data-role="<%= user.role %>" data-search="<%= [user.name, user.email, user.department || ''].join(' ').toLowerCase() %>">
           <td>
             <div class="person">
-              <span class="avatar" aria-hidden="true"><%= initials(user.name) %></span>
+              <%- include('../partials/avatar', { person: user, large: false }) %>
               <div>
                 <a href="/users/<%= user.id %>" class="person__name"><%= user.name %></a>
                 <div class="person__meta"><%= user.department || '-' %></div>

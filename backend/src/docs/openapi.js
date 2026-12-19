@@ -100,7 +100,7 @@ const userFields = {
   company: { type: 'string', maxLength: 150, nullable: true },
   jobTitle: { type: 'string', maxLength: 150, nullable: true },
   bio: { type: 'string', maxLength: 2000, nullable: true },
-  isAlumni: { type: 'boolean' }, avatarUrl: { type: 'string', format: 'uri', nullable: true },
+  isAlumni: { type: 'boolean' }, avatarUrl: { type: 'string', format: 'uri', nullable: true, readOnly: true },
   department: { type: 'string', maxLength: 150, nullable: true, example: 'Computer Engineering' },
   graduationYear: { type: 'integer', minimum: 1950, maximum: 2100, nullable: true, example: 2021 },
 };
@@ -463,5 +463,14 @@ for (const [key, fields, success] of [
     responses: { [success]: { description: 'Request processed' }, 400: errorResponse('Invalid input'),
       ...test ? { ...adminErrors, 503: { description: 'Mail unavailable' } } : {} },
   } };
+}
+for (const [path, description] of Object.entries({
+  status: 'Service modes and latest known states',
+  'campus-weather': 'Weather for Beyazıt including observation time and freshness',
+  'media-status': 'Profile image availability',
+})) {
+  paths['/api/services/' + path] = { get: { summary: description, responses: {
+    200: ok(description, { type: 'object' }),
+  } } };
 }
 module.exports = document;

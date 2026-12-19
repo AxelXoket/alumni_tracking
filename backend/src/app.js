@@ -8,8 +8,12 @@ const routes = require('./routes');
 const notFound = require('./middleware/not-found');
 const errorHandler = require('./middleware/error-handler');
 
-function createApp({ logs, mail, production = config.isProduction } = {}) {
+function createApp({ logs, mail, weather, media, production = config.isProduction } = {}) {
   const app = express();
+  app.locals.weather = weather || require('./services/weather.service').createWeather({
+    enabled: !config.isTest && process.env.CAMPUS_WEATHER !== 'false',
+  });
+  app.locals.media = media || require('./services/media.service').createMedia(config.isTest ? {} : process.env);
   app.locals.mail = mail || require('./services/mail.service').createMailer(
     config.isTest ? {} : process.env);
 
@@ -24,6 +28,7 @@ function createApp({ logs, mail, production = config.isProduction } = {}) {
       contentSecurityPolicy: {
         directives: {
           // Swagger UI ships an inline style block; everything else is external
+          'img-src': ["'self'", 'data:', app.locals.media.prefix].filter(Boolean),
           'style-src': ["'self'", "'unsafe-inline'"],
           // the app is served over plain HTTP on localhost, so do not force HTTPS
           'upgrade-insecure-requests': null,
@@ -57,6 +62,7 @@ function createApp({ logs, mail, production = config.isProduction } = {}) {
     });
   }
 
+  app.use('/api/services', require('./routes/services'));
   app.use(routes);
   app.use(notFound);
   app.use(errorHandler);

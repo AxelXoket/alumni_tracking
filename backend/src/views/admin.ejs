@@ -38,6 +38,10 @@
   <% if (!errors.length) { %><p>No errors since startup.</p><% } %>
   <% for (const error of errors) { %><p><time><%= error.time %></time> · <%= error.status %> · <%= error.method %> <code><%= error.route %></code></p><% } %>
 </section>
+<div class="grid grid--2">
+  <%- include('partials/weather') %>
+  <section class="card"><h2>Profile images</h2><p><%= media.summary().provider %> · <%= media.summary().status %></p></section>
+</div>
 <section class="card" id="mail">
   <h2>Test email</h2>
   <p>Mode: <%= mail.provider %>. Provider acceptance does not confirm delivery.</p>

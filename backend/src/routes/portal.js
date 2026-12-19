@@ -15,12 +15,12 @@ const HttpError = require('../lib/http-error');
 const router = Router();
 router.get('/dashboard', signedIn, async (req, res) => {
   const id = req.account.id;
-  const [postings, sent, news] = await Promise.all([
-    jobs.listJobs({}, id, req.account), applications.listApplicationsOfUser(id), notices.latest(),
+  const [postings, sent, news, campus] = await Promise.all([
+    jobs.listJobs({}, id, req.account), applications.listApplicationsOfUser(id), notices.latest(), req.app.locals.weather.read(),
   ]);
   const verification = req.cookies.alumni_mail;
   if (verification) res.clearCookie('alumni_mail', require('../middleware/session').cookieOptions);
-  res.render('dashboard', { active: 'dashboard', title: 'Dashboard', verification, postings, sent, news });
+  res.render('dashboard', { active: 'dashboard', title: 'Dashboard', verification, postings, sent, news, campus });
 });
 
 router.use(['/my-jobs', '/my-applications'], signedIn);
@@ -38,6 +38,7 @@ router.get('/my-applications', personal, applicationPages.index);
 
 const profileKeys = ['name', 'department', 'graduationYear', 'company', 'jobTitle', 'bio', 'isAlumni'];
 const profileSchema = Object.fromEntries(profileKeys.map((key) => [key, users.USER_SCHEMA[key]]));
+profileSchema.avatarUrl = { type: 'https', max: 500 };
 function profile(req, res, error) {
   res.render('profile', { active: 'profile', title: 'Profile', flash: flashFrom(req.query),
     controls: fields('users', true).filter(([key]) => profileKeys.includes(key)),
@@ -47,15 +48,15 @@ function profile(req, res, error) {
 router.get('/profile', signedIn, (req, res) => profile(req, res));
 router.post('/profile', signedIn, async (req, res) => {
   try {
-    if (Object.keys(req.body).some((key) => !profileKeys.includes(key) && key !== '_csrf')) {
+    if (Object.keys(req.body).some((key) => !Object.hasOwn(profileSchema, key) && key !== '_csrf')) {
       throw new HttpError(403, 'Only profile fields may be changed');
     }
     const data = validate(req.body, profileSchema, { partial: true });
-    await users.updateUser(req.account.id, data);
+    await users.updateProfile(req.account.id, data, req.app.locals.media);
     res.redirect(303, '/profile?status=updated');
   } catch (error) {
-    if (error.status !== 400) throw error;
-    res.status(400);
+    if (!(error instanceof HttpError) || ![400, 502, 503].includes(error.status)) throw error;
+    res.status(error.status);
     profile(req, res, error);
   }
 });
@@ -74,8 +75,8 @@ async function overview(req) {
 
 router.get('/api/admin/overview', admin, async (req, res) => res.json(await overview(req)));
 router.get('/admin', admin, async (req, res) => {
-  const data = await overview(req);
-  res.render('admin', { ...data, title: 'Administration', active: 'admin', flash: flashFrom(req.query),
+  const [data, campus] = await Promise.all([overview(req), req.app.locals.weather.read()]);
+  res.render('admin', { ...data, campus, title: 'Administration', active: 'admin', flash: flashFrom(req.query),
     jobs: await jobs.listJobs({}, null, req.account), roles: users.ROLES, states: jobs.JOB_STATUSES });
 });
 

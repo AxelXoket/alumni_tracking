@@ -197,6 +197,7 @@ textarea.input { min-height: 110px; resize: vertical; }
 .person__name { font-weight: 600; color: var(--text); }
 .person__meta { font-size: 0.8rem; color: var(--muted); }
 .avatar {
+  object-fit: cover;
   display: grid; place-items: center; flex: none; width: 38px; height: 38px;
   background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary);
   font: 700 0.78rem var(--font); letter-spacing: 0.04em;

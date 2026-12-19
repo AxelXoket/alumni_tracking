@@ -1,0 +1,8 @@
+<% const src = media.image(person.avatarUrl);
+  const initials = person.name.trim().split(/\s+/).slice(0, 2).map((part) => [...part][0]).join('').toUpperCase();
+  const size = large ? 'avatar avatar--lg' : 'avatar'; %>
+<% if (src) { %>
+  <img class="<%= size %>" src="<%= src %>" alt="" referrerpolicy="no-referrer">
+<% } else { %>
+  <span class="<%= size %>" aria-hidden="true"><%= initials %></span>
+<% } %>

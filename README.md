@@ -174,6 +174,18 @@ Responses are plain JSON. Lists are arrays, and their size is also in the `X-Tot
 
 Each failure also includes a status, a safe reason, the HTTP method, a redacted path, an ISO timestamp and a request ID matching the `X-Request-Id` header. Access logs exclude query values and personal path segments. Local errors append to `backend/logs/error.logs`. Production reports them to standard error.
 
+### Campus services
+
+| GET path | Response |
+| --- | --- |
+| `/api/services/status` | Provider modes and last known states without credentials |
+| `/api/services/media-status` | Profile image mode and latest attempt |
+| `/api/services/campus-weather` | Beyazıt temperature in °C, wind in km/h, condition and observation time |
+
+Member and administration pages share one [Open-Meteo](https://open-meteo.com/en/docs) request for ten minutes. After a timeout of 2.5 seconds or another failure, the previous timestamp stays visible. The next attempt can run after 30 seconds. Set `CAMPUS_WEATHER=false` to disable requests.
+
+Profile images default to local initials. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` and a comma-separated `AVATAR_SOURCE_HOSTS` list of trusted public image hosts to enable [signed uploads](https://cloudinary.com/documentation/authentication_signatures). Only submit public HTTPS links to PNG, JPEG or WebP files on those hosts. Cloudinary receives the URL. The profile keeps its old image on failure. Only the configured cloud can serve remote avatars.
+
 ### Administration
 
 Administrators can read totals, a restricted account list and up to 15 recent error summaries with `GET /api/admin/overview`. Send `PATCH /api/admin/users/:id/role` with a role to change access. Graduation status is tracked separately.

@@ -10,7 +10,12 @@ const { announcementModel } = require('../src/models/announcement.model');
 const { applicationModel } = require('../src/models/application.model');
 
 const mail = require('../src/services/mail.service').createMailer();
-const app = testServer({ mail });
+const avatar = 'https://res.cloudinary.com/campus/image/upload/v1/picture.png';
+const media = require('../src/services/media.service').createMedia({
+  CLOUDINARY_CLOUD_NAME: 'campus', CLOUDINARY_API_KEY: 'test', CLOUDINARY_API_SECRET: 'test',
+  AVATAR_SOURCE_HOSTS: 'images.example.org',
+}, { request: async () => ({ ok: true, json: async () => ({ resource_type: 'image', secure_url: avatar }) }) });
+const app = testServer({ mail, media });
 let browser, origin, entries;
 const output = process.env.SCREENSHOT_DIR;
 before(async () => {
@@ -187,5 +192,26 @@ it('signs up, verifies an address and recovers access without JavaScript', async
   await page.click('main button[type=submit]');
   await page.waitForURL('**/dashboard');
   assert.ok(await page.locator('nav a[href="/my-jobs"]').isVisible());
+  await page.close();
+});
+
+it('renders an approved avatar and blocks other image origins in the browser', async () => {
+  const page = await openPage(768);
+  await page.route(avatar, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', path: join(__dirname, '../public/campus.svg'),
+  }));
+  await page.goto(origin + '/profile');
+  await page.fill('input[name=avatarUrl]', 'https://images.example.org/portrait.png');
+  await page.click('main form button');
+  await page.waitForURL('**/profile?status=updated');
+  assert.ok(await page.locator('main img.avatar').evaluate((image) => image.complete && image.naturalWidth > 0));
+  const result = await page.evaluate(async () => {
+    const image = new Image();
+    const blocked = new Promise((resolve) => document.addEventListener('securitypolicyviolation',
+      (event) => resolve(event.violatedDirective), { once: true }));
+    image.src = 'https://images.example.org/other.png';
+    return Promise.race([blocked, new Promise((resolve) => setTimeout(() => resolve('timeout'), 1500))]);
+  });
+  assert.equal(result, 'img-src');
   await page.close();
 });

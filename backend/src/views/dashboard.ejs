@@ -22,6 +22,7 @@
     <% } %>
     <a href="/announcements">All announcements</a>
   </article>
+  <%- include('partials/weather') %>
   <article class="card"><h2>Account</h2><p><%= account.role %> · <%= account.department || 'No department' %></p>
     <p><a href="/profile">Edit profile</a></p>
     <% if (can.publish) { %><a href="/announcements?mine=1">My announcements</a><% } %>

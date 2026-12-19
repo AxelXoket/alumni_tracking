@@ -18,7 +18,6 @@ const USER_SCHEMA = {
   company: { max: 150 },
   jobTitle: { max: 150 },
   bio: { max: 2000 },
-  avatarUrl: { type: 'https', max: 500 },
   isAlumni: { type: 'boolean' },
   graduationYear: { type: 'integer', minValue: 1950, maxValue: 2100 },
 };
@@ -52,15 +51,27 @@ async function getUser(id) {
   return user;
 }
 
+function accountData(body, schema = USER_SCHEMA, options) {
+  if (body && Object.hasOwn(body, 'avatarUrl')) throw HttpError.badRequest('Change the image on your profile');
+  return validate(body, schema, options);
+}
+
+async function updateProfile(id, data, media) {
+  const { avatarUrl, ...changes } = data;
+  if (avatarUrl) changes.avatarUrl = await media.upload(avatarUrl);
+  if (!Object.keys(changes).length) throw HttpError.badRequest('Enter a profile change');
+  return userModel.update(id, changes);
+}
+
 async function createUser(body) {
-  const data = validate(body, USER_SCHEMA);
+  const data = accountData(body, USER_SCHEMA);
   await ensureEmailIsFree(data.email);
   return userModel.create(data);
 }
 
 async function replaceUser(id, body) {
   await getUser(id);
-  const data = validate(body, USER_SCHEMA);
+  const data = accountData(body, USER_SCHEMA);
   delete data.role;
   await ensureEmailIsFree(data.email, id);
   return userModel.update(id, data);
@@ -68,7 +79,7 @@ async function replaceUser(id, body) {
 
 async function updateUser(id, body) {
   await getUser(id);
-  const changes = validate(body, USER_SCHEMA, { partial: true });
+  const changes = accountData(body, USER_SCHEMA, { partial: true });
   if (changes.email) await ensureEmailIsFree(changes.email, id);
   return userModel.update(id, changes);
 }
@@ -117,6 +128,8 @@ async function getRoleCounts() {
 
 module.exports = {
   USER_SCHEMA,
+  accountData,
+  updateProfile,
   ROLES,
   listUsers,
   getUser,

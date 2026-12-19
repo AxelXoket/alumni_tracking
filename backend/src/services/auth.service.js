@@ -2,7 +2,7 @@ const { randomBytes, createHash } = require('node:crypto');
 const { hash, verify, Algorithm } = require('@node-rs/argon2');
 const jwt = require('jsonwebtoken');
 const { userModel } = require('../models/user.model');
-const { USER_SCHEMA } = require('./user.service');
+const { USER_SCHEMA, accountData } = require('./user.service');
 const { session } = require('../config');
 const { validate, UUID_PATTERN } = require('../lib/validate');
 const HttpError = require('../lib/http-error');
@@ -40,7 +40,7 @@ async function current(token) {
 }
 
 async function register(body) {
-  const data = validate(body, { ...USER_SCHEMA, role: { oneOf: ['student', 'alumni'], default: 'student' } });
+  const data = accountData(body, { ...USER_SCHEMA, role: { oneOf: ['student', 'alumni'], default: 'student' } });
   if (data.isAlumni !== null && !body.role) data.role = data.isAlumni ? 'alumni' : 'student';
   if (data.isAlumni !== null && data.isAlumni !== (data.role === 'alumni')) {
     throw HttpError.badRequest('Check the graduation status');
