@@ -1,0 +1,7 @@
+<%- include('partials/header') %>
+<section class="card editor">
+  <h1><%= title %></h1>
+  <p role="status"><%= message %></p>
+  <a href="<%= account ? '/dashboard' : '/login' %>">Continue</a>
+</section>
+<%- include('partials/footer') %>

@@ -405,7 +405,8 @@ const signed = [{ bearerAuth: [] }, { sessionCookie: [] }];
 for (const name of ['login', 'register', 'activate', 'logout', 'me']) {
   const secured = name === 'me' || name === 'logout';
   const empty = ['logout', 'activate'].includes(name);
-  const success = name === 'me' ? ref('User') : summary({ user: ref('User'), token: { type: 'string' } });
+  const success = name === 'me' ? ref('User') : summary({ user: ref('User'), token: { type: 'string' },
+    ...name === 'register' ? { verification: { type: 'string' } } : {} });
   paths['/api/auth/' + name] = { [name === 'me' ? 'get' : 'post']: {
     summary: 'Account ' + name, tags: ['Accounts'], security: secured ? signed : [],
     ...secured ? {} : { requestBody: { required: true, ...json({
@@ -436,6 +437,7 @@ paths['/api/admin/overview'] = { get: {
     counts: { type: 'object', additionalProperties: { type: 'integer' } },
     users: { type: 'array', items: summary({ id: { type: 'string', format: 'uuid' }, name: userFields.name,
       role: userFields.role, emailVerified: { type: 'boolean' }, isAlumni: { type: 'boolean' } }) },
+    mail: { type: 'object' },
     errors: { type: 'array', maxItems: 15, items: { type: 'object' } },
   })) },
 } };
@@ -445,4 +447,21 @@ paths['/api/admin/users/{id}/role'] = { patch: {
   responses: { ...adminErrors, 200: ok('Updated account', ref('User')), 400: errorResponse('Invalid role'),
     404: errorResponse('Unknown account'), 409: errorResponse('Last active administrator') },
 } };
+paths['/api/auth/verify-email'] = { get: {
+  summary: 'Confirm a mailbox', parameters: [{ name: 'token', in: 'query', required: true, schema: { type: 'string' } }],
+  responses: { 204: { description: 'Verified' }, 400: errorResponse('Invalid or expired token') },
+} };
+for (const [key, fields, success] of [
+  ['auth/forgot-password', ['email'], 202], ['auth/reset-password', ['token', 'password'], 204],
+  ['admin/mail-test', ['to', 'subject', 'message'], 200],
+]) {
+  const test = key.startsWith('admin');
+  paths['/api/' + key] = { post: {
+    summary: key.split('/')[1].replaceAll('-', ' '), security: test ? signed : [],
+    requestBody: { required: true, ...json({ type: 'object', required: fields,
+      properties: Object.fromEntries(fields.map((field) => [field, { type: 'string' }])) }) },
+    responses: { [success]: { description: 'Request processed' }, 400: errorResponse('Invalid input'),
+      ...test ? { ...adminErrors, 503: { description: 'Mail unavailable' } } : {} },
+  } };
+}
 module.exports = document;

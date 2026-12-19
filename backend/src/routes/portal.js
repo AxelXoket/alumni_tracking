@@ -18,7 +18,9 @@ router.get('/dashboard', signedIn, async (req, res) => {
   const [postings, sent, news] = await Promise.all([
     jobs.listJobs({}, id, req.account), applications.listApplicationsOfUser(id), notices.latest(),
   ]);
-  res.render('dashboard', { active: 'dashboard', title: 'Dashboard', postings, sent, news });
+  const verification = req.cookies.alumni_mail;
+  if (verification) res.clearCookie('alumni_mail', require('../middleware/session').cookieOptions);
+  res.render('dashboard', { active: 'dashboard', title: 'Dashboard', verification, postings, sent, news });
 });
 
 router.use(['/my-jobs', '/my-applications'], signedIn);
@@ -67,7 +69,7 @@ async function overview(req) {
       (SELECT count(*)::int FROM applications) AS applications FROM users`);
   const people = (await users.listUsers()).map(({ id, name, role, emailVerified, isAlumni }) =>
     ({ id, name, role, emailVerified, isAlumni }));
-  return { counts, users: people, errors: req.app.locals.recentErrors.slice(0, 15) };
+  return { counts, users: people, mail: req.app.locals.mail.summary(), errors: req.app.locals.recentErrors.slice(0, 15) };
 }
 
 router.get('/api/admin/overview', admin, async (req, res) => res.json(await overview(req)));
@@ -75,6 +77,14 @@ router.get('/admin', admin, async (req, res) => {
   const data = await overview(req);
   res.render('admin', { ...data, title: 'Administration', active: 'admin', flash: flashFrom(req.query),
     jobs: await jobs.listJobs({}, null, req.account), roles: users.ROLES, states: jobs.JOB_STATUSES });
+});
+
+router.post(['/admin/mail-test', '/api/admin/mail-test'], admin, async (req, res) => {
+  const status = await req.app.locals.mail.test(req.body);
+  if (req.path.startsWith('/api/')) {
+    return res.status(['failed', 'unavailable'].includes(status) ? 503 : 200).json({ status });
+  }
+  res.redirect(303, '/admin#mail');
 });
 
 async function role(req, res) {

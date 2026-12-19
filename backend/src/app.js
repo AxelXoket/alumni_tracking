@@ -8,8 +8,10 @@ const routes = require('./routes');
 const notFound = require('./middleware/not-found');
 const errorHandler = require('./middleware/error-handler');
 
-function createApp({ logs, production = config.isProduction } = {}) {
+function createApp({ logs, mail, production = config.isProduction } = {}) {
   const app = express();
+  app.locals.mail = mail || require('./services/mail.service').createMailer(
+    config.isTest ? {} : process.env);
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));

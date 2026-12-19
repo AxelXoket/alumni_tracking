@@ -6,7 +6,8 @@ const HttpError = require('../lib/http-error');
 const { errorText } = require('../lib/web');
 
 const router = Router();
-const titles = { login: 'Log in', register: 'Create account', logout: 'Log out', activate: 'Activate account' };
+const titles = { login: 'Log in', register: 'Create account', logout: 'Log out', activate: 'Activate account',
+  'forgot-password': 'Request a password link', 'reset-password': 'Reset password' };
 
 function returnTo(value, role) {
   return typeof value === 'string' && /^\/(?!\/)[a-zA-Z0-9/-]*$/.test(value) ? value : !role ? '' : role === 'admin' ? '/admin' : '/dashboard';
@@ -25,7 +26,7 @@ function form(req, res, mode, error) {
   });
 }
 
-for (const mode of ['login', 'register', 'activate', 'logout']) {
+for (const mode of Object.keys(titles)) {
   const check = mode === 'logout' ? [signedIn] : [];
   router.get('/' + mode, ...check, (req, res) => form(req, res, mode));
   router.post(['/' + mode, '/api/auth/' + mode], ...check, async (req, res) => {
@@ -38,14 +39,25 @@ for (const mode of ['login', 'register', 'activate', 'logout']) {
         res.clearCookie(cookieName, cookieOptions);
         return api ? res.status(204).end() : res.redirect(303, '/');
       }
+      const mail = req.app.locals.mail;
+      if (mode === 'forgot-password') {
+        await auth.recover(body, mail);
+        const message = 'If the account exists, check your inbox for a link.';
+        return api ? res.status(202).json({ message }) : res.render('confirmation', { title: titles[mode], message });
+      }
       if (!api && mode !== 'login' && body.password !== body.confirmPassword) {
         throw HttpError.badRequest('Enter the same password twice');
       }
-      if (mode === 'activate') {
-        await auth.consumeLink(body.token, 'activate', body.password);
+      if (mode === 'activate' || mode === 'reset-password') {
+        await auth.consumeLink(body.token, mode === 'activate' ? 'activate' : 'reset', body.password);
+        if (!api) res.clearCookie(cookieName, cookieOptions);
         return api ? res.status(204).end() : res.redirect(303, '/login');
       }
       const result = await auth[mode](body);
+      if (mode === 'register') {
+        result.verification = await mail.accountLink(result.user, 'verify');
+        if (!api) res.cookie('alumni_mail', result.verification, { ...cookieOptions, maxAge: 60000 });
+      }
       if (api) return res.status(mode === 'register' ? 201 : 200).json(result);
       res.cookie(cookieName, result.token, cookie);
       return res.redirect(303, returnTo(body.next, result.user.role));
@@ -56,5 +68,12 @@ for (const mode of ['login', 'register', 'activate', 'logout']) {
     }
   });
 }
+router.get(['/verify-email', '/api/auth/verify-email'], async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method === 'HEAD') return res.status(204).end();
+  await auth.consumeLink(req.query.token, 'verify');
+  if (req.path.startsWith('/api/')) return res.status(204).end();
+  res.render('confirmation', { title: 'Email verified', message: 'Your email is now verified.' });
+});
 router.get('/api/auth/me', signedIn, (req, res) => res.json(req.account));
 module.exports = router;

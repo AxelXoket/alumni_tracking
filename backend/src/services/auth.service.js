@@ -71,11 +71,11 @@ async function logout(id) {
   await getPool().query('UPDATE users SET session_version = session_version + 1 WHERE id = $1', [id]);
 }
 
-async function issueLink(id, purpose) {
+async function issueLink(id, purpose, address) {
   return transaction(async (client) => {
     const { rows: [account] } = await client.query(
       'SELECT email, password_hash IS NOT NULL AS active FROM users WHERE id = $1 FOR UPDATE', [id]);
-    if (!account || (purpose === 'activate') === account.active) throw invalidLink();
+    if (!account || (address && account.email !== address) || (purpose === 'activate') === account.active) throw invalidLink();
     const token = randomBytes(32).toString('hex');
     await client.query(`UPDATE account_links SET consumed_at = now()
       WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL`, [id, purpose]);
@@ -85,7 +85,14 @@ async function issueLink(id, purpose) {
   });
 }
 
-async function consumeLink(token, purpose, password) {
+async function recover(body, mail) {
+  const { email } = validate(body, { email: USER_SCHEMA.email });
+  const { rows: [user] } = await getPool().query(
+    'SELECT id, email, password_hash IS NULL AS pending FROM users WHERE lower(email) = $1', [email]);
+  if (user) await mail.accountLink(user, user.pending ? 'activate' : 'reset');
+}
+
+async function consumeLink(token, purpose, password, at = null) {
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw invalidLink();
   const key = digest(token);
   const { rows: [link] } = await getPool().query(
@@ -96,12 +103,12 @@ async function consumeLink(token, purpose, password) {
     const { rows: [account] } = await client.query('SELECT email FROM users WHERE id = $1 FOR UPDATE', [link.user_id]);
     if (!account) throw invalidLink();
     const result = await client.query(`UPDATE account_links SET consumed_at = clock_timestamp()
-      WHERE digest = $1 AND purpose = $2 AND email = $3 AND consumed_at IS NULL AND expires_at > clock_timestamp()`,
-    [key, purpose, account.email]);
+      WHERE digest = $1 AND purpose = $2 AND email = $3 AND consumed_at IS NULL AND expires_at > COALESCE($4::timestamptz, clock_timestamp())`,
+    [key, purpose, account.email, at]);
     if (!result.rowCount) throw invalidLink();
     await client.query(`UPDATE users SET email_verified = true, password_hash = COALESCE($2, password_hash)
       WHERE id = $1`, [link.user_id, secret]);
   });
 }
 
-module.exports = { signSession, current, register, login, logout, issueLink, consumeLink };
+module.exports = { signSession, current, register, login, logout, recover, issueLink, consumeLink };

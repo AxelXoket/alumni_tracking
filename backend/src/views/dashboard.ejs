@@ -1,7 +1,8 @@
 <%- include('partials/header') %>
 <section class="page-head">
   <div><p class="eyebrow">Dashboard</p><h1>Welcome, <%= account.name %></h1>
-    <p><%= account.emailVerified ? 'Email verified' : 'Email verification pending' %></p></div>
+    <p><%= account.emailVerified ? 'Email verified' : 'Email verification pending' %></p>
+    <% if (verification) { %><p role="status">Verification email: <%= verification %></p><% } %></div>
   <a class="btn btn--primary" href="/jobs/new">Post a job</a>
 </section>
 <section class="grid grid--2">

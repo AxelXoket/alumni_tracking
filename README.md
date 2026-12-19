@@ -141,6 +141,21 @@ Existing records have no default password. A one-time link sets the first passwo
 
 Passwords use Argon2id. Sessions last eight hours. Production requires an HTTPS `APP_URL` and a private `JWT_SECRET` with at least 32 random bytes. Development creates a temporary secret if absent. Restarting then ends existing sessions.
 
+### Account email
+
+Use `/forgot-password` to activate a record without a password or reset an existing password. Verification and password links expire after one hour. A new request replaces the previous link for that purpose. A password change ends all sessions. Registration reports the mail status separately.
+
+The API accepts `POST /api/auth/forgot-password` with an email and `POST /api/auth/reset-password` with a token and password. Follow `GET /api/auth/verify-email?token=...` to verify an address. Administrators can submit `to`, `subject` and `message` at `POST /api/admin/mail-test` or use the form on `/admin`.
+
+| Setting | Use |
+| --- | --- |
+| `MAIL_MODE` | Local `capture` by default. Production disables capture. Select `api` or `smtp` for Mailtrap. |
+| `MAIL_FROM` | Verified sending address for both external modes |
+| `MAILTRAP_TOKEN` | Mailtrap API token |
+| `MAILTRAP_USER`, `MAILTRAP_PASSWORD` | [Mailtrap SMTP](https://mailtrap.io/smtp-service/) credentials |
+
+The local inbox keeps the latest 20 messages in process memory. Tests read `app.locals.mail.inbox` directly. For a private local demo, run migrations, open Node in `backend` and enter `const app = require('./src/app')()` then `const server = app.listen(3000, '127.0.0.1')`. Use `app.locals.mail.inbox[0]?.text` in that same terminal to read the newest message. Keep links private. The panel shows only five status summaries. Provider acceptance does not confirm delivery.
+
 ## Access rules
 
 Everyone can read public notices and active jobs. The directory requires a session and hides other members' email addresses. Students, graduates and faculty can post jobs and manage their own postings. Faculty can publish announcements and edit only those tied to their account. Administrators manage all notices, including older ones without an account.

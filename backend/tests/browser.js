@@ -9,7 +9,8 @@ const { jobPostingModel } = require('../src/models/job-posting.model');
 const { announcementModel } = require('../src/models/announcement.model');
 const { applicationModel } = require('../src/models/application.model');
 
-const app = testServer();
+const mail = require('../src/services/mail.service').createMailer();
+const app = testServer({ mail });
 let browser, origin, entries;
 const output = process.env.SCREENSHOT_DIR;
 before(async () => {
@@ -38,7 +39,7 @@ after(async () => {
 
 async function openPage(width, javaScriptEnabled = true, token = require('./helpers/member').getAdminToken()) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled, serviceWorkers: 'block' });
-  await page.context().addCookies([{ name: 'alumni_session', value: token, url: origin }]);
+  if (token) await page.context().addCookies([{ name: 'alumni_session', value: token, url: origin }]);
   page.setDefaultTimeout(5000);
   await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ?
     route.continue() : route.abort());
@@ -148,4 +149,43 @@ it('submits the same job dialog across membership roles', async () => {
     }
     await page.close();
   }
+});
+
+it('signs up, verifies an address and recovers access without JavaScript', async () => {
+  const page = await openPage(360, false, null);
+  const email = 'recovery@example.org';
+  const password = require('node:crypto').randomBytes(18).toString('hex');
+  const visit = async () => {
+    const url = new URL(mail.inbox[0].text.split('\n')[1]);
+    await page.goto(origin + url.pathname + url.search);
+  };
+  const submitPassword = async (value) => {
+    await page.fill('[name=password]', value);
+    await page.fill('[name=confirmPassword]', value);
+    await page.click('main button[type=submit]');
+  };
+  await page.goto(origin + '/register');
+  await page.fill('[name=name]', 'Browser Member');
+  await page.fill('[name=email]', email);
+  await submitPassword(password);
+  await page.waitForURL('**/dashboard');
+  assert.match(await page.innerText('main'), /captured/);
+  await visit();
+  assert.match(await page.innerText('main'), /Email verified/);
+  await page.goto(origin + '/logout');
+  await page.click('main button[type=submit]');
+  await page.goto(origin + '/login');
+  await page.click('a[href="/forgot-password"]');
+  await page.fill('[name=email]', email);
+  await page.click('main button[type=submit]');
+  assert.match(await page.innerText('main'), /check your inbox/);
+  await visit();
+  await submitPassword(password + 'new');
+  await page.waitForURL('**/login');
+  await page.fill('[name=email]', email);
+  await page.fill('[name=password]', password + 'new');
+  await page.click('main button[type=submit]');
+  await page.waitForURL('**/dashboard');
+  assert.ok(await page.locator('nav a[href="/my-jobs"]').isVisible());
+  await page.close();
 });

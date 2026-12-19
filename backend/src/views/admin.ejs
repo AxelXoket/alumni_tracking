@@ -38,4 +38,18 @@
   <% if (!errors.length) { %><p>No errors since startup.</p><% } %>
   <% for (const error of errors) { %><p><time><%= error.time %></time> · <%= error.status %> · <%= error.method %> <code><%= error.route %></code></p><% } %>
 </section>
+<section class="card" id="mail">
+  <h2>Test email</h2>
+  <p>Mode: <%= mail.provider %>. Provider acceptance does not confirm delivery.</p>
+  <form method="post" action="/admin/mail-test">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="field">Recipient<input class="input" name="to" type="email" required></label>
+    <label class="field">Subject<input class="input" name="subject" maxlength="160" required></label>
+    <label class="field">Message<textarea class="input" name="message" maxlength="4000" required></textarea></label>
+    <button class="btn btn--primary">Send test</button>
+  </form>
+  <% for (const item of mail.history) { %>
+    <p><time><%= item.time %></time> · <%= item.kind %> · <%= item.status %></p>
+  <% } %>
+</section>
 <%- include('partials/footer') %>
