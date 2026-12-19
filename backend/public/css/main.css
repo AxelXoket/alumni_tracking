@@ -2,7 +2,7 @@
    Alumni Tracking System - shared stylesheet
 
    Visual language: off-white paper, burgundy as the single accent colour,
-   serif headings, and square corners on every element (no border-radius).
+   Calibri typography, and square corners on every element (no border-radius).
    ========================================================================== */
 
 :root {
@@ -32,9 +32,7 @@
   --info-soft: #e3e9f0;
 
   --radius: 0;
-  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
   color-scheme: light;
 }
 
@@ -49,13 +47,14 @@ body {
   flex-direction: column;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.6 var(--font);
+  font: 16px/1.5 var(--font);
 }
 
 a { color: var(--primary); text-decoration: none; text-underline-offset: 3px; }
 a:hover { text-decoration: underline; }
-code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-alt); padding: 0.1em 0.35em; border: 1px solid var(--border); }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0 0 0.5rem; letter-spacing: -0.005em; }
+button, input, select, textarea, code { font-family: inherit; }
+code { font-size: 0.88em; background: var(--surface-alt); padding: 0.1em 0.35em; border: 1px solid var(--border); }
+h1, h2, h3 { font-weight: 600; line-height: 1.2; margin: 0 0 0.5rem; letter-spacing: -0.005em; }
 h1 { font-size: clamp(1.8rem, 3.2vw, 2.5rem); }
 p { margin: 0 0 1rem; }
 ::selection { background: var(--primary); color: var(--on-primary); }
@@ -74,7 +73,7 @@ p { margin: 0 0 1rem; }
 /* --- Top bar ------------------------------------------------------------ */
 .topbar { background: var(--primary); color: var(--on-primary); border-bottom: 4px solid var(--primary-strong); position: sticky; top: 0; z-index: 20; }
 .topbar__inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 12px; color: var(--on-primary); font-family: var(--serif); font-size: 1.12rem; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--on-primary); font-size: 1.12rem; font-weight: 600; }
 .brand:hover { text-decoration: none; }
 .brand__mark {
   display: grid; place-items: center; width: 34px; height: 34px;
@@ -115,7 +114,7 @@ p { margin: 0 0 1rem; }
 .card p:last-child { margin-bottom: 0; }
 
 .stat { display: flex; flex-direction: column; gap: 4px; border-top: 3px solid var(--primary); }
-.stat__value { font-family: var(--serif); font-size: 2.2rem; font-weight: 600; line-height: 1; color: var(--primary); }
+.stat__value { font-size: 2.2rem; font-weight: 600; line-height: 1; color: var(--primary); }
 .stat__label { color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
 
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0; margin: 0; }
@@ -156,15 +155,9 @@ p { margin: 0 0 1rem; }
 .table tbody tr:last-child td { border-bottom: none; }
 .table .actions { display: flex; gap: 6px; justify-content: flex-end; }
 
-.method { display: inline-block; min-width: 64px; text-align: center; padding: 2px 8px; font: 700 0.72rem var(--mono); border: 1px solid currentColor; }
-.method--get { color: var(--info); background: var(--info-soft); }
-.method--post { color: var(--success); background: var(--success-soft); }
-.method--put, .method--patch { color: var(--warning); background: var(--warning-soft); }
-.method--delete { color: var(--danger); background: var(--danger-soft); }
-
 /* --- Empty / error state ----------------------------------------------- */
 .empty-state { text-align: center; padding: 72px 16px; display: grid; justify-items: center; gap: 8px; }
-.empty-state__code { font-family: var(--serif); font-size: 5rem; font-weight: 600; color: var(--primary); margin: 0; line-height: 1; }
+.empty-state__code { font-size: 5rem; font-weight: 600; color: var(--primary); margin: 0; line-height: 1; }
 
 /* --- Toolbar & breadcrumb ---------------------------------------------- */
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -243,7 +236,7 @@ textarea.input { min-height: 110px; resize: vertical; }
 .toast--error { background: var(--danger); }
 .toast.is-leaving { opacity: 0; transform: translateY(8px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.empty { text-align: center; color: var(--muted); padding: 28px 0 8px; margin: 0; font-family: var(--serif); font-style: italic; }
+.empty { text-align: center; color: var(--muted); padding: 28px 0 8px; margin: 0; font-style: italic; }
 
 /* --- Announcement board ------------------------------------------------ */
 .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
@@ -315,13 +308,13 @@ textarea.input { min-height: 110px; resize: vertical; }
 .campus { width: 100%; height: auto; color: var(--primary); align-self: end; }
 .tally { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--primary-strong); color: var(--on-primary); }
 .tally div { display: flex; align-items: baseline; gap: 14px; padding: 18px 24px; border-right: 1px solid #ffffff40; }
-.tally strong { font: 2.5rem/1.2 var(--serif); }
+.tally strong { font: 2.5rem/1.2 var(--font); }
 .tally span { font-size: .95rem; }
 .section-title { margin: 12px 0 16px; font-size: 1.8rem; }
 .directory { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 30px; }
 .directory a { padding: 20px 0; border-top: 1px solid var(--border-strong); color: var(--text); }
 .directory a:hover { color: var(--primary); }
-.directory strong { display: flex; justify-content: space-between; font: bold 1.3rem var(--serif); margin-bottom: 6px; }
+.directory strong { display: flex; justify-content: space-between; font: bold 1.3rem var(--font); margin-bottom: 6px; }
 .directory strong span { color: var(--primary); }
 .directory a > span { color: var(--muted); }
 summary { cursor: pointer; font-weight: 600; }

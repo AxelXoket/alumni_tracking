@@ -372,9 +372,11 @@ Seeding runs in two steps (`backend/src/db/seed.js`):
      a student to those jobs, skipping any job the student posted. It has
      the same `build` / `create` helpers.
 
-All inserts use `ON CONFLICT DO NOTHING`. Seeding fills an empty database and
+Local seed inserts use `ON CONFLICT DO NOTHING`. Seeding fills an empty database and
 never overwrites rows changed through the app. Automatic seeding requires development mode and
 `SEED_ON_START=true`. Run `npm run seed` manually for a local demo.
+
+The separate [one-time demo import](README.md#demo-data) runs after schema updates. The same advisory lock serializes concurrent starts. The inserts and the `demo.sql` entry in `schema_migrations` commit together. The import generates new IDs and links only rows from that batch.
 
 ## 9. Configuration
 

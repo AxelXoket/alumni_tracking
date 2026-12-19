@@ -18,7 +18,7 @@ async function listMigrationFiles() {
  * its own transaction: a failing file is rolled back and stops the run.
  * Returns the names of the files applied in this call.
  */
-async function migrate({ pool = db.getPool(), log = console.log } = {}) {
+async function migrate({ pool = db.getPool(), log = console.log, importDemo = false } = {}) {
   const client = await pool.connect();
   try {
     await client.query('SELECT pg_advisory_lock($1)', [LOCK_KEY]);
@@ -32,9 +32,13 @@ async function migrate({ pool = db.getPool(), log = console.log } = {}) {
     const done = new Set(rows.map((row) => row.name));
     const applied = [];
 
-    for (const file of await listMigrationFiles()) {
+    const files = (await listMigrationFiles()).map((name) => path.join(MIGRATIONS_DIR, name));
+    // Record the optional import under the same lock so deleted samples stay deleted.
+    if (importDemo) files.push(path.join(__dirname, 'demo.sql'));
+    for (const source of files) {
+      const file = path.basename(source);
       if (done.has(file)) continue;
-      const sql = await fs.readFile(path.join(MIGRATIONS_DIR, file), 'utf8');
+      const sql = await fs.readFile(source, 'utf8');
       try {
         await client.query('BEGIN');
         await client.query(sql);

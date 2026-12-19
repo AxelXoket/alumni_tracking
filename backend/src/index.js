@@ -6,7 +6,7 @@ const { migrate } = require('./db/migrate');
 const { seed } = require('./db/seed');
 
 async function start({ settings = config, signal } = {}) {
-  await migrate();
+  await migrate({ importDemo: settings.importDemo });
   signal?.throwIfAborted();
   if (settings.seedOnStart) await seed();
   signal?.throwIfAborted();

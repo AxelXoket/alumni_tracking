@@ -4,6 +4,9 @@
     <strong>Course project for keeping track of graduates, students and faculty - REST API, server-rendered pages and PostgreSQL</strong>
   </p>
   <p align="center">
+    <a href="https://alumni-tracking-9mdh.onrender.com/">Live site</a> · <a href="https://alumni-tracking-9mdh.onrender.com/api/swagger/">Swagger UI</a> · <a href="https://alumni-tracking-9mdh.onrender.com/api/health">Database health</a>
+  </p>
+  <p align="center">
     <img src="https://img.shields.io/badge/node.js-22_LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
     <img src="https://img.shields.io/badge/express-5-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
     <img src="https://img.shields.io/badge/postgresql-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
@@ -36,7 +39,7 @@ The project was built week by week as course work. It started with an in-memory 
 - **Validation** - Services validate request fields. PostgreSQL enforces uniqueness, references and record constraints.
 - **SQL Migrations & Seeding** - Versioned migrations tracked in `schema_migrations` (one transaction per file, advisory lock), idempotent seeds and factories
 - **Browser pages** - EJS renders filters, counters and forms. JavaScript adds search and quick dialogs.
-- **Burgundy / Off-White Design** - Custom stylesheet with serif headings, square corners on every element, local CSS and an original campus illustration
+- **Burgundy / Off-White Design** - Calibri with local fallbacks, square corners on every element, local CSS and an original campus illustration
 - **Swagger Documentation** - Full OpenAPI 3.0 document at `/api/docs`, including schemas, filters and error responses
 - **Startup** - Compose waits for database readiness. The API applies migrations before listening. Example rows are opt-in.
 - **Tested Against Real PostgreSQL** - Integration, model and isolation tests with `node:test` + Supertest on a separate test database
@@ -345,7 +348,7 @@ PostgreSQL 16 stores all data. The full design is in the **[Data Design Document
 | `003_expand_records.sql` | Notice dates and publishers, job status and details, application withdrawal and resume URL |
 | `004_accounts.sql` | Profile extensions, authentication and single-use account links |
 
-Sample data comes from `db/seeds/*.sql` (users, announcements) and from the **factories** in `db/factories/` (job postings, applications). The factories also provide `build()` / `create()` helpers for the tests. All seeding is idempotent (`ON CONFLICT DO NOTHING`).
+Local test data comes from `db/seeds/*.sql` (users, announcements) and from the **factories** in `db/factories/` (job postings, applications). The factories also provide `build()` / `create()` helpers for the tests. Local seeds use `ON CONFLICT DO NOTHING`.
 
 ## Testing
 
@@ -382,12 +385,12 @@ The full suite and browser suite each start a disposable PostgreSQL 16 cluster o
 | `portal.test.js` | 6 | Personal lists, profile visibility, work details, publishing accounts and totals |
 | `mail.test.js` | 5 | Email privacy, delivery states, expiry and concurrent password changes |
 | `services.test.js` | 5 | Image validation, weather caching, failure and timeouts |
-| `startup.test.js` | 5 | TLS, interrupted connections, shutdown, empty starts and restore |
+| `startup.test.js` | 7 | TLS, interrupted connections, shutdown, empty starts, demo import, rollback and restore |
 | `contract.test.js` | 3 | API operations, form recovery, populated editors and diagnostics |
 | `gate.test.js` | 4 | Route coverage and database cleanup |
-| **Total** | **192** | Includes the four gate checks |
+| **Total** | **194** | Includes the four gate checks |
 
-The full run checks successful requests for 132 method and path pairs, including the expected errors on the diagnostic and 404 pages. It records the response code and test file for each pair. Seven Chrome tests run separately at 360, 768 and 1440 px and cover keyboard navigation, account recovery, publishing and image restrictions.
+The full run checks successful requests for 132 method and path pairs, including the expected errors on the diagnostic and 404 pages. It records the response code and test file for each pair. Eight Chrome tests run separately at 360, 768 and 1440 px and cover typography, keyboard navigation, account recovery, publishing and image restrictions.
 
 Run `node tests/compose.js` from `backend` with a local Docker engine to rehearse startup. The script uses a separate project, random loopback ports and synthetic credentials. It downloads images and packages, creates a test posting, stops PostgreSQL, checks both health endpoints and recreates the containers to verify persistence. It stops the project afterward and leaves its named volume in place. Use `--config-only` to check the Compose configuration without starting services.
 
@@ -425,8 +428,9 @@ alumni_tracking/
     │   ├── db/
     │   │   ├── pool.js               # pg connection pool + ping
     │   │   ├── migrate.js            # migration runner (schema_migrations, advisory lock)
+    │   │   ├── demo.sql              # optional one-time import
     │   │   ├── seed.js               # SQL seeds, then factories
-    │   │   ├── migrations/           # 001_..., 002_..., 003_...
+    │   │   ├── migrations/           # 001_... through 004_...
     │   │   ├── seeds/                # sample users and announcements
     │   │   └── factories/            # job posting and application factories
     │   ├── docs/openapi.js           # OpenAPI 3.0 document
@@ -458,12 +462,19 @@ Keep credentials in the environment or an ignored root `.env`. See [account emai
 | `DB_PASSWORD` | Required for DB settings | PostgreSQL password |
 | `DB_NAME` | `alumni_tracking` | Database name |
 | `DB_EXTERNAL_PORT` | `5432` | Host port published for PostgreSQL |
+| `IMPORT_DEMO` | `false` | Set to `true` for the [one-time demo import](#demo-data) |
 | `SEED_ON_START` | `false` | Load demo rows only in development when set to `true` |
 | `DATABASE_URL` | Unset | PostgreSQL URL with verified TLS, takes priority over individual DB settings |
 | `DB_SSL`, `DB_CA` | Unset | Enable verified TLS with `true` or supply a trusted CA in PEM format |
 | `APP_URL` | Render URL or local HTTP origin | Override the public HTTPS origin in production |
 | `JWT_SECRET` | Temporary in development | Private random value of at least 32 bytes in production |
 | `TRUST_PROXY` | Off | Comma-separated proxy IP addresses or subnets trusted by Express |
+
+### Demo data
+
+To populate a course demo on Render, set `IMPORT_DEMO=true` on the web service and deploy the latest commit. Leave `SEED_ON_START=false`. The first successful import adds six fictional members, four jobs, three announcements and four applications. The profiles have no passwords or administrator privileges. Jobs and announcements carry a `[Demo]` label.
+
+Clear `IMPORT_DEMO` after the first import and before restoring a backup. Keep `schema_migrations` in backups. Restarting with the import recorded leaves edited and deleted examples alone. The local development seed takes precedence if both options are enabled in development.
 
 ### Deployment templates
 
@@ -472,14 +483,14 @@ Use the [Render dashboard](https://dashboard.render.com/) with the same workspac
 1. Apply [render-postgres.yaml](render-postgres.yaml) first. It creates PostgreSQL 16 with external traffic disabled. Use a workspace without an existing `alumni-data` instance or another free database. Disable automatic Blueprint sync so a later sync does not reset access rules.
 2. Apply [render.yaml](render.yaml) for the Node 22 web service. Set `DB_HOST` to the **hostname only** from the database's external address. The service reads the database name, user and password from the existing instance. Keep the password out of the repository. Render supplies `RENDER_EXTERNAL_URL`. Set `APP_URL` only to override it with a custom HTTPS origin.
 3. In the service's Connect menu, copy its [outbound address ranges](https://render.com/docs/outbound-ip-addresses). Allow those ranges on this database. These addresses are shared within the region. The first startup can fail until the rule is in place. Redeploy and check `/api/health` for HTTP 200 and `database.connected` for `true`. Repeat the access check after any database Blueprint sync. The external connection keeps [certificate verification](https://node-postgres.com/features/ssl) enabled because [internal connections](https://render.com/docs/postgresql-creating-connecting) use self-signed certificates.
-4. Configure the Mailtrap HTTP API before email verification, recovery or first administrator setup. Free web services block common SMTP ports. No demo data or administrator password is created. Check `/api/services/status` for optional providers. Web releases are manual.
+4. Configure the Mailtrap HTTP API before email verification, recovery or first administrator setup. Free web services block common SMTP ports. The default setup creates no demo data or administrator password. Check `/api/services/status` for optional providers. Web releases are manual.
 5. Free web services have no interactive shell. For the first administrator, register and verify the intended account, then confirm its UUID in the signed-in profile response at `/api/auth/me`. Temporarily allow only your workstation's public IPv4 address as an additional `/32` rule. In a trusted local terminal, supply the external `DATABASE_URL` to this process through a secret manager. From `backend`, run `npm run first-admin -- <account-uuid>` against this new database. Remove the temporary rule and clear the connection setting even if the command fails. Sign in again and check `/admin`.
 
 [Free Render Postgres](https://render.com/docs/free) expires after 30 days. Export any needed data before expiry. Free web services can sleep after 15 minutes of inactivity.
 
 For Coolify, select the root Compose file, set `NODE_ENV=production`, `DB_PASSWORD`, `APP_URL` and `JWT_SECRET`, and route the HTTPS domain to the API container on port 3000. Keep the PostgreSQL volume attached. Only trust the [actual reverse proxy](https://expressjs.com/en/guide/behind-proxies.html). Confirm `/api/health` before routing traffic. Keep a tested backup before migrating.
 
-These files describe intended settings. No public deployment is recorded here.
+On 19 December 2026, the Render site, job board, announcements, sign-in and registration pages, Swagger UI and OpenAPI document returned HTTP 200. The health check reported a working database connection. The [service status](https://alumni-tracking-9mdh.onrender.com/api/services/status) showed that mail and image uploads were disabled.
 
 ## Project history
 

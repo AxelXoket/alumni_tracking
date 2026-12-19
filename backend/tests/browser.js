@@ -225,3 +225,25 @@ it('renders an approved avatar and blocks other image origins in the browser', a
   assert.equal(result, 'img-src');
   await page.close();
 });
+
+it('uses Calibri first for navigation, content, totals and form controls', async () => {
+  const page = await openPage(768);
+  try {
+    for (const [path, selectors] of [
+      ['/', ['body', '.brand__name', 'nav a', 'h1', '.tally strong', '.directory strong', 'td:first-child', 'code']],
+      ['/announcements', ['.stat__value', '.empty']],
+      ['/404', ['.empty-state__code']],
+      ['/jobs/new', ['label', 'input[name=title]', 'select', 'textarea', 'main button[type=submit]']],
+    ]) {
+      await page.goto(origin + path);
+      for (const selector of selectors) {
+        const families = await page.locator(selector).evaluateAll((nodes) =>
+          nodes.map((node) => getComputedStyle(node).fontFamily.split(',')[0].trim()));
+        assert.ok(families.length, path + ' missing ' + selector);
+        for (const family of families) assert.equal(family, 'Calibri', path + ' ' + selector);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});

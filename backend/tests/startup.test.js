@@ -177,3 +177,78 @@ it('restores an isolated logical snapshot into a newly migrated schema', async (
     await restored.end();
   }
 });
+
+it('imports linked demo records once without changing existing accounts or restoring deletions', async () => {
+  await db.close();
+  const schema = 'demo_' + randomBytes(6).toString('hex');
+  await db.getPool().query('CREATE SCHEMA ' + schema);
+  await db.close();
+  const pool = db.getPool();
+  pool.options.options = '-c search_path=' + schema;
+  await migrate();
+  const member = await pool.query(
+    "INSERT INTO users (name, email, role) VALUES ('Existing', 'existing@example.invalid', 'student') RETURNING *");
+  const boot = (value) => launch({ settings: { ...settings,
+    importDemo: config.shouldImportDemo({ NODE_ENV: 'production', IMPORT_DEMO: value }) } });
+  const servers = [];
+  const count = async (table) => (await pool.query('SELECT count(*)::int AS n FROM ' + table)).rows[0].n;
+  try {
+    assert.equal(config.shouldImportDemo({}), false);
+    assert.equal(config.shouldImportDemo({ IMPORT_DEMO: 'true', SEED_ON_START: 'true' }), false);
+    servers.push(await boot('false'));
+    assert.equal(await count('users'), 1);
+    const starts = await Promise.allSettled([boot('true'), boot('true')]);
+    for (const result of starts) {
+      if (result.status === 'fulfilled') servers.push(result.value);
+    }
+    for (const result of starts) {
+      if (result.status === 'rejected') throw result.reason;
+    }
+    assert.equal(await count('users'), 7);
+    assert.equal(await count('job_postings'), 4);
+    assert.equal(await count('announcements'), 3);
+    assert.equal(await count('applications'), 4);
+    const original = member.rows[0];
+    assert.deepEqual((await pool.query('SELECT * FROM users WHERE id=$1', [original.id])).rows[0], original);
+    const samples = await pool.query('SELECT * FROM users WHERE id<>$1', [original.id]);
+    for (const row of samples.rows) {
+      assert.equal(row.password_hash, null);
+      assert.equal(row.email_verified, false);
+      assert.notEqual(row.role, 'admin');
+      assert.match(row.email, /@example\.invalid$/);
+      assert.match(row.name, /\(Demo\)$/);
+    }
+    const jobs = await request(servers[1]).get('/api/jobs').expect(200);
+    assert.equal(jobs.body.length, 4);
+    assert.ok(jobs.body.every((job) => job.title.startsWith('[Demo] ') && samples.rows.some((row) => row.id === job.userId)));
+    const notices = await pool.query('SELECT title, publisher_id FROM announcements');
+    assert.ok(notices.rows.every((row) => row.title.startsWith('[Demo] ') &&
+      samples.rows.some((person) => person.id === row.publisher_id && person.role === 'faculty')));
+    const pairs = await pool.query('SELECT a.user_id, j.user_id AS poster FROM applications a JOIN job_postings j ON j.id=a.job_posting_id');
+    assert.equal(pairs.rowCount, 4);
+    assert.ok(pairs.rows.every((row) => row.user_id !== original.id && row.user_id !== row.poster));
+    await pool.query('DELETE FROM announcements WHERE id=(SELECT id FROM announcements LIMIT 1)');
+    servers.push(await boot('true'));
+    assert.equal(await count('announcements'), 2);
+    assert.equal(await count('users'), 7);
+  } finally {
+    for (const server of servers) await stop(server);
+    await db.close();
+  }
+});
+
+it('rolls back all demo rows if recording the import fails', async () => {
+  const schema = 'rollback_' + randomBytes(6).toString('hex');
+  await db.getPool().query('CREATE SCHEMA ' + schema);
+  const pool = new Pool({ ...config.db, options: '-c search_path=' + schema });
+  try {
+    await migrate({ pool });
+    await pool.query('ALTER TABLE schema_migrations ADD CONSTRAINT pause_import CHECK (false) NOT VALID');
+    await assert.rejects(migrate({ pool, importDemo: true }), { code: '23514', constraint: 'pause_import' });
+    for (const table of ['users', 'job_postings', 'applications', 'announcements']) {
+      assert.equal((await pool.query('SELECT 1 FROM ' + table + ' LIMIT 1')).rowCount, 0, table);
+    }
+  } finally {
+    await pool.end();
+  }
+});

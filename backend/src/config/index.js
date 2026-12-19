@@ -70,8 +70,12 @@ function shouldSeed(values) {
   return (values.NODE_ENV || 'development') === 'development' && values.SEED_ON_START === 'true';
 }
 
+function shouldImportDemo(values) {
+  return values.IMPORT_DEMO === 'true' && !shouldSeed(values);
+}
+
 module.exports = Object.freeze({
-  databaseSettings, shouldSeed,
+  databaseSettings, shouldSeed, shouldImportDemo,
   trustedProxies: testing ? false : process.env.TRUST_PROXY || false,
   session: sessionSettings(testing ? { NODE_ENV: 'test' } : process.env),
   sessionSettings,
@@ -83,5 +87,6 @@ module.exports = Object.freeze({
   host: process.env.HOST || '0.0.0.0',
   port: toPort(process.env.PORT, 3000),
   seedOnStart: shouldSeed(process.env),
+  importDemo: shouldImportDemo(process.env),
   db: testing ? require('./test-database').testDatabase(process.env) : databaseSettings(process.env),
 });
