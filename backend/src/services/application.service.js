@@ -2,14 +2,26 @@ const { applicationModel, STATUSES } = require('../models/application.model');
 const { jobPostingModel } = require('../models/job-posting.model');
 const { userModel } = require('../models/user.model');
 const HttpError = require('../lib/http-error');
-const { validate, assertUuid } = require('../lib/validate');
+const { validate, assertUuid, aliases } = require('../lib/validate');
 
 const APPLY_SCHEMA = {
-  status: { oneOf: STATUSES, default: 'applied' },
+  status: { oneOf: ['applied'], default: 'applied' },
   coverLetter: { max: 2000 },
+  resumeUrl: { type: 'https', max: 500 },
 };
 
 const STATUS_SCHEMA = { status: { required: true, oneOf: STATUSES } };
+
+function applicationData(input) {
+  const body = aliases(input, { coverNote: 'coverLetter', cover_letter: 'coverLetter', resume_url: 'resumeUrl',
+    user_id: 'userId', jobId: 'jobPostingId', job_posting_id: 'jobPostingId' });
+  if (typeof body.status === 'string') {
+    const status = body.status.toLowerCase().trim();
+    if (status === 'pending') body.status = 'applied';
+    if (status === 'reviewed') body.status = 'reviewing';
+  }
+  return body;
+}
 
 async function requireUser(userId) {
   if (!(await userModel.findById(userId))) throw HttpError.notFound(`User ${userId} not found`);
@@ -30,7 +42,7 @@ function requiredId(value, field) {
 async function listApplications({ status } = {}) {
   const filters = {};
   if (status) {
-    filters.status = String(status).toLowerCase();
+    filters.status = String(applicationData({ status }).status).toLowerCase();
     if (!STATUSES.includes(filters.status)) {
       throw HttpError.badRequest(`status filter must be one of: ${STATUSES.join(', ')}`);
     }
@@ -61,7 +73,7 @@ async function listApplicationsOfUser(userId) {
 async function apply(jobId, body = {}) {
   const userId = requiredId(body.userId ?? body.user_id, 'userId');
   requiredId(jobId, 'jobPostingId');
-  const data = validate(body, APPLY_SCHEMA);
+  const data = validate(applicationData(body), APPLY_SCHEMA);
 
   await requireUser(userId);
   await requireJob(jobId);
@@ -84,7 +96,7 @@ async function createApplication(body = {}) {
 
 async function updateStatus(id, body) {
   await getApplication(id);
-  const { status } = validate(body, STATUS_SCHEMA);
+  const { status } = validate(applicationData(body), STATUS_SCHEMA);
   return applicationModel.updateStatus(id, status);
 }
 

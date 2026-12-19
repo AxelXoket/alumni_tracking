@@ -7,10 +7,10 @@ const { UUID_PATTERN } = require('../lib/validate');
  * a job only once: UNIQUE (user_id, job_posting_id).
  */
 
-const STATUSES = ['applied', 'reviewing', 'interview', 'accepted', 'rejected'];
+const STATUSES = ['applied', 'reviewing', 'interview', 'accepted', 'rejected', 'withdrawn'];
 
 const SELECT = `
-  SELECT a.id, a.user_id, a.job_posting_id, a.status, a.cover_letter, a.created_at, a.updated_at,
+  SELECT a.id, a.user_id, a.job_posting_id, a.status, a.cover_letter, a.resume_url, a.created_at, a.updated_at,
          u.name AS candidate_name, u.email AS candidate_email,
          j.title AS job_title, j.company AS job_company
     FROM applications a
@@ -25,6 +25,9 @@ function toApplication(row) {
     jobPostingId: row.job_posting_id,
     status: row.status,
     coverLetter: row.cover_letter,
+    coverNote: row.cover_letter,
+    resumeUrl: row.resume_url,
+    appliedAt: row.created_at.toISOString(),
     candidate: { id: row.user_id, name: row.candidate_name, email: row.candidate_email },
     job: { id: row.job_posting_id, title: row.job_title, company: row.job_company },
     createdAt: row.created_at.toISOString(),
@@ -81,10 +84,10 @@ class ApplicationModel {
   /** Throws PostgreSQL error 23505 if the user already applied to the job. */
   async create(data, client = db.getPool()) {
     const { rows } = await client.query(
-      `INSERT INTO applications (id, user_id, job_posting_id, status, cover_letter)
-       VALUES (COALESCE($1, gen_random_uuid()), $2, $3, COALESCE($4, 'applied'), $5)
+      `INSERT INTO applications (id, user_id, job_posting_id, status, cover_letter, resume_url)
+       VALUES (COALESCE($1, gen_random_uuid()), $2, $3, COALESCE($4, 'applied'), $5, $6)
        RETURNING id`,
-      [data.id ?? null, data.userId, data.jobPostingId, data.status ?? null, data.coverLetter ?? null],
+      [data.id ?? null, data.userId, data.jobPostingId, data.status ?? null, data.coverLetter ?? null, data.resumeUrl],
     );
     return this.findById(rows[0].id);
   }

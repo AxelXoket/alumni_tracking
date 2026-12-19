@@ -85,13 +85,19 @@ and administrators.
 | Column | Type | Null | Default | Rules |
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | no | `gen_random_uuid()` | primary key |
-| `name` | `varchar(100)` | no | | at least 2 non-blank characters |
+| `name` | `varchar(120)` | no | | at least 2 non-blank characters |
 | `email` | `varchar(255)` | no | | unique, case-insensitive (`lower(email)` index) |
 | `role` | `varchar(20)` | no | `'alumni'` | one of `alumni`, `student`, `faculty`, `admin` |
-| `department` | `varchar(120)` | yes | | |
+| `department` | `varchar(150)` | yes | | |
+| `company`, `job_title` | `varchar(150)` | yes | | professional profile |
+| `bio` | `text` | yes | | at most 2000 characters |
+| `avatar_url` | `varchar(500)` | yes | | validated image location |
+| `is_alumni` | `boolean` | yes | | missing legacy values follow the original role until first edit |
 | `graduation_year` | `smallint` | yes | | between 1950 and 2100 |
 | `created_at` | `timestamptz` | no | `now()` | |
 | `updated_at` | `timestamptz` | no | `now()` | refreshed by trigger |
+
+Migration 004 will extend names and departments and add professional profiles and alumni status.
 
 ### 3.2 `announcements`
 
@@ -100,18 +106,17 @@ Notices published to the community.
 | Column | Type | Null | Default | Rules |
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | no | `gen_random_uuid()` | primary key |
-| `title` | `varchar(150)` | no | | at least 3 non-blank characters |
-| `content` | `text` | no | | 10-5000 characters |
-| `category` | `varchar(20)` | no | | one of `general`, `academic`, `career`, `event` |
+| `title` | `varchar(200)` | no | | 2-200 characters after trimming |
+| `content` | `text` | no | `''` | 0-5000 characters |
+| `category` | `varchar(20)` | no | `general` | one of `general`, `academic`, `career`, `event` |
 | `priority` | `varchar(10)` | no | `'normal'` | one of `low`, `normal`, `high` |
-| `author` | `varchar(100)` | no | | free text: a person or an office |
+| `publisher_id` | `uuid` | yes | | references `users.id` with `ON DELETE SET NULL` |
+| `publication_date` | `date` | yes | | falls back to the original creation date in Istanbul |
+| `author` | `varchar(100)` | no | `Alumni Office` | free text: a person or an office |
 | `created_at` | `timestamptz` | no | `now()` | |
 | `updated_at` | `timestamptz` | no | `now()` | refreshed by trigger |
 
-`author` is free text rather than a foreign key to `users`. Announcements
-usually come from offices ("Career Center"), not from individual accounts,
-and an announcement should stay readable even if the person who typed it
-leaves.
+The display byline is independent of the account link. A faculty member edits only notices linked to their account. Administrators manage unlinked notices. Existing bylines are never matched to names. Deleting a person leaves the notice intact.
 
 ### 3.3 `job_postings` (week 6)
 
@@ -121,9 +126,15 @@ A job or internship shared by a user, usually an alumnus or a faculty member.
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | no | `gen_random_uuid()` | primary key |
 | `user_id` | `uuid` | no | | **FK → `users.id`, `ON DELETE CASCADE`** (the poster) |
-| `title` | `varchar(150)` | no | | at least 2 non-blank characters |
-| `company` | `varchar(150)` | no | | at least 2 non-blank characters |
-| `location` | `varchar(120)` | yes | | |
+| `title` | `varchar(150)` | no | | new and changed titles use 1-120 characters. Preserve longer historical titles |
+| `company` | `varchar(150)` | no | | at least one non-blank character |
+| `city` | `varchar(100)` | yes | | display falls back to location |
+| `requirements` | `text` | yes | | at most 5000 characters |
+| `salary` | `varchar(100)` | yes | | compensation description |
+| `contact_email` | `varchar(255)` | yes | | explicit contact address |
+| `application_deadline` | `date` | yes | | inclusive in Istanbul |
+| `status` | `varchar(10)` | no | `active` | `active`, `closed`, `draft` |
+| `location` | `varchar(150)` | yes | | |
 | `work_mode` | `varchar(10)` | no | `'onsite'` | one of `onsite`, `hybrid`, `remote` |
 | `employment_type` | `varchar(20)` | no | `'full_time'` | one of `full_time`, `part_time`, `internship`, `contract` |
 | `description` | `text` | yes | | up to 5000 characters |
@@ -138,7 +149,8 @@ A user's application to a job posting.
 | `id` | `uuid` | no | `gen_random_uuid()` | primary key |
 | `user_id` | `uuid` | no | | **FK → `users.id`, `ON DELETE CASCADE`** (the candidate) |
 | `job_posting_id` | `uuid` | no | | **FK → `job_postings.id`, `ON DELETE CASCADE`** |
-| `status` | `varchar(20)` | no | `'applied'` | one of `applied`, `reviewing`, `interview`, `accepted`, `rejected` |
+| `status` | `varchar(20)` | no | `'applied'` | one of `applied`, `reviewing`, `interview`, `accepted`, `rejected`, `withdrawn` |
+| `resume_url` | `varchar(500)` | yes | | HTTPS resume location |
 | `cover_letter` | `text` | yes | | up to 2000 characters |
 | `created_at` / `updated_at` | `timestamptz` | no | `now()` | `updated_at` refreshed by trigger |
 | | | | | **`UNIQUE (user_id, job_posting_id)`**, constraint `applications_user_job_uq` |
@@ -213,6 +225,7 @@ The rule "a user can apply to the same job only once" is enforced twice:
 | `users_pkey` | users | `id` | lookups by id |
 | `users_email_lower_uq` | users | `lower(email)` (unique) | duplicate-email check and login-style lookups; enforces case-insensitive uniqueness |
 | `users_role_idx` | users | `role` | `GET /api/users?role=...`, role statistics |
+| `announcements_publisher_idx` | announcements | `publisher_id` | account notices |
 | `announcements_pkey` | announcements | `id` | lookups by id |
 | `announcements_created_at_idx` | announcements | `created_at DESC` | the board, which always lists newest first |
 | `announcements_category_created_idx` | announcements | `category, created_at DESC` | `?category=` filter, already in display order |
@@ -230,6 +243,7 @@ tables grow, a `pg_trgm` GIN index is the next step.
 
 | Relation | Type | Implemented by | API |
 | --- | --- | --- | --- |
+| user → announcements | optional one-to-many | `announcements.publisher_id` | `GET /api/announcements` |
 | user → job postings | one-to-many | `job_postings.user_id` | `GET/POST /api/users/:id/jobs` |
 | users ↔ job postings | many-to-many | `applications` (join entity with `status`, `cover_letter`) | `GET/POST /api/jobs/:id/applications`, `GET /api/users/:id/applications` |
 
@@ -240,6 +254,7 @@ the payload.
 
 ```mermaid
 erDiagram
+    USERS |o--o{ ANNOUNCEMENTS : "publishes"
     USERS ||--o{ JOB_POSTINGS : "posts"
     USERS ||--o{ APPLICATIONS : "sends"
     JOB_POSTINGS ||--o{ APPLICATIONS : "receives"
@@ -250,6 +265,11 @@ erDiagram
         varchar email UK
         varchar role
         varchar department
+        boolean is_alumni
+        varchar company
+        varchar job_title
+        text bio
+        varchar avatar_url
         smallint graduation_year
         timestamptz created_at
         timestamptz updated_at
@@ -260,6 +280,12 @@ erDiagram
         varchar title
         varchar company
         varchar location
+        varchar city
+        text requirements
+        varchar salary
+        varchar contact_email
+        date application_deadline
+        varchar status
         varchar work_mode
         varchar employment_type
         text description
@@ -272,6 +298,7 @@ erDiagram
         uuid job_posting_id FK
         varchar status
         text cover_letter
+        varchar resume_url
         timestamptz created_at
         timestamptz updated_at
     }
@@ -282,12 +309,14 @@ erDiagram
         varchar category
         varchar priority
         varchar author
+        uuid publisher_id FK
+        date publication_date
         timestamptz created_at
         timestamptz updated_at
     }
 ```
 
-`announcements` has no foreign key (see the note on `author` in 3.2).
+Unlinked notices remain readable. See section 3.2 for the publication rules.
 
 ## 7. Migrations
 
@@ -308,6 +337,8 @@ erDiagram
 | --- | --- |
 | `001_create_users_and_announcements.sql` | `set_updated_at()` trigger function, `users`, `announcements`, their constraints, indexes and triggers |
 | `002_create_job_postings_and_applications.sql` | `job_postings` (FK to users), `applications` (FKs to users and job_postings, unique pair), cascades, indexes, triggers |
+| `003_expand_records.sql` | Notice publishers and dates, job lifecycle, resume URLs, withdrawal and lossless title validation |
+| `004_accounts.sql` (planned) | Profiles, alumni status and sign-in details |
 
 ## 8. Seed data
 
@@ -340,7 +371,6 @@ never overwrites rows changed through the app. It runs on every start unless
 | `DB_USER` | `alumni_app` | login role (also `POSTGRES_USER` for the container) |
 | `DB_PASSWORD` | `alumni_app_pw` | password (also `POSTGRES_PASSWORD`) |
 | `DB_NAME` | `alumni_tracking` | database name (also `POSTGRES_DB`) |
-| `TEST_DB_NAME` | `alumni_tracking_test` | separate database used by `npm test` |
 | `SEED_ON_START` | `true` | load the sample data on start |
 
 Real secrets belong in `.env`, which git ignores. Only `.env.example` is
@@ -362,7 +392,7 @@ controller ──► service ──► model ──► pg Pool ──► Postgre
 - Job and application reads `JOIN` the related tables, so each job carries a
   `postedBy` summary and each application carries `candidate` and `job`
   summaries. The pages can show names without extra requests.
-- The tests run against a separate database (`TEST_DB_NAME`). They migrate
+- The tests run against a new disposable database per run. They migrate
   it, then truncate (`TRUNCATE users, announcements CASCADE`, which also
   empties the dependent tables) and re-seed it before each test.
 

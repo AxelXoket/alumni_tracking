@@ -267,6 +267,7 @@ PostgreSQL 16 stores all data. The full design is in the **[Data Design Document
 |:---|:---|
 | `001_create_users_and_announcements.sql` | `set_updated_at()` trigger function, users, announcements |
 | `002_create_job_postings_and_applications.sql` | job_postings, applications, foreign keys, cascades, indexes |
+| `003_expand_records.sql` | Notice dates and publishers, job status and details, application withdrawal and resume URL |
 
 Sample data comes from `db/seeds/*.sql` (users, announcements) and from the **factories** in `db/factories/` (job postings, applications). The factories also provide `build()` / `create()` helpers for the tests. All seeding is idempotent (`ON CONFLICT DO NOTHING`).
 
@@ -294,7 +295,9 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `applications.web.test.js` | 5 | Tracking page, form fallbacks, duplicate message |
 | `isolation.test.js` | 5 | Database identity, ports, TCP, DNS and UDP |
 | `errors.test.js` | 9 | Private data, request IDs, diagnostics and error reporting |
-| **Total** | **138** | |
+| `records.test.js` | 4 | Job limits, combined filters, notice attribution and application decisions |
+| `upgrade.test.js` | 1 | Rollback, concurrent migration and preservation of older rows |
+| **Total** | **143** | |
 
 ## Project Structure
 
@@ -321,7 +324,7 @@ alumni_tracking/
     │   │   ├── pool.js               # pg connection pool + ping
     │   │   ├── migrate.js            # migration runner (schema_migrations, advisory lock)
     │   │   ├── seed.js               # SQL seeds, then factories
-    │   │   ├── migrations/           # 001_..., 002_...
+    │   │   ├── migrations/           # 001_..., 002_..., 003_...
     │   │   ├── seeds/                # sample users and announcements
     │   │   └── factories/            # job posting and application factories
     │   ├── docs/openapi.js           # OpenAPI 3.0 document

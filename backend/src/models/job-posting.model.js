@@ -8,6 +8,7 @@ const { likePattern } = require('../lib/sql');
  * `postedBy` summary that the pages can show without an extra request.
  */
 
+const JOB_STATUSES = ['active', 'draft', 'closed'];
 const WORK_MODES = ['onsite', 'hybrid', 'remote'];
 const EMPLOYMENT_TYPES = ['full_time', 'part_time', 'internship', 'contract'];
 
@@ -18,10 +19,18 @@ const FIELD_COLUMNS = {
   workMode: 'work_mode',
   employmentType: 'employment_type',
   description: 'description',
+  city: 'city',
+  requirements: 'requirements',
+  salary: 'salary',
+  contactEmail: 'contact_email',
+  applicationDeadline: 'application_deadline',
+  status: 'status',
 };
 
 const SELECT = `
   SELECT j.id, j.user_id, j.title, j.company, j.location, j.work_mode, j.employment_type,
+         j.city, j.requirements, j.salary, j.contact_email, j.status,
+         to_char(j.application_deadline, 'YYYY-MM-DD') AS deadline,
          j.description, j.created_at, j.updated_at,
          u.name AS poster_name, u.email AS poster_email,
          (SELECT count(*)::int FROM applications a WHERE a.job_posting_id = j.id) AS application_count
@@ -39,6 +48,12 @@ function toJob(row) {
     workMode: row.work_mode,
     employmentType: row.employment_type,
     description: row.description,
+    city: row.city ?? row.location,
+    requirements: row.requirements,
+    salary: row.salary,
+    contactEmail: row.contact_email,
+    applicationDeadline: row.deadline,
+    status: row.status,
     applicationCount: row.application_count,
     postedBy: { id: row.user_id, name: row.poster_name, email: row.poster_email },
     createdAt: row.created_at.toISOString(),
@@ -49,22 +64,20 @@ function toJob(row) {
 const isUuid = (id) => typeof id === 'string' && UUID_PATTERN.test(id);
 
 class JobPostingModel {
-  /** Newest first; optional poster, work mode and free-text filters. */
-  async findAll({ userId, workMode, search } = {}) {
+  async findAll({ search, company, city, ...filters } = {}) {
     const where = [];
     const params = [];
-    if (userId) {
-      params.push(userId);
-      where.push(`j.user_id = $${params.length}`);
+    for (const key of ['userId', 'workMode', 'employmentType', 'status']) {
+      if (!filters[key]) continue;
+      const column = key === 'userId' ? 'user_id' : FIELD_COLUMNS[key];
+      where.push(`j.${column} = $${params.push(filters[key])}`);
     }
-    if (workMode) {
-      params.push(workMode);
-      where.push(`j.work_mode = $${params.length}`);
-    }
+    if (company) where.push(`j.company ILIKE $${params.push(likePattern(company))}`);
+    if (city) where.push(`COALESCE(j.city, j.location) ILIKE $${params.push(likePattern(city))}`);
     if (search) {
       params.push(likePattern(search));
       const n = params.length;
-      where.push(`(j.title ILIKE $${n} OR j.company ILIKE $${n} OR j.location ILIKE $${n})`);
+      where.push(`(j.title ILIKE $${n} OR j.company ILIKE $${n} OR j.location ILIKE $${n} OR j.city ILIKE $${n} OR j.description ILIKE $${n})`);
     }
     const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const { rows } = await db.getPool().query(`${SELECT} ${filter} ORDER BY j.created_at DESC, j.id`, params);
@@ -85,8 +98,10 @@ class JobPostingModel {
   /** `data.userId` must reference an existing user (checked by the service). */
   async create(data, client = db.getPool()) {
     const { rows } = await client.query(
-      `INSERT INTO job_postings (id, user_id, title, company, location, work_mode, employment_type, description)
-       VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, COALESCE($6, 'onsite'), COALESCE($7, 'full_time'), $8)
+      `INSERT INTO job_postings (id, user_id, title, company, location, work_mode, employment_type, description,
+                                 city, requirements, salary, contact_email, application_deadline, status)
+       VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, COALESCE($6, 'onsite'), COALESCE($7, 'full_time'), $8,
+               $9, $10, $11, $12, $13, COALESCE($14, 'active'))
        RETURNING id`,
       [
         data.id ?? null,
@@ -97,6 +112,7 @@ class JobPostingModel {
         data.workMode ?? null,
         data.employmentType ?? null,
         data.description ?? null,
+        data.city, data.requirements, data.salary, data.contactEmail, data.applicationDeadline, data.status,
       ],
     );
     return this.findById(rows[0].id);
@@ -136,4 +152,4 @@ class JobPostingModel {
 
 const jobPostingModel = new JobPostingModel();
 
-module.exports = { JobPostingModel, jobPostingModel, WORK_MODES, EMPLOYMENT_TYPES };
+module.exports = { JobPostingModel, jobPostingModel, JOB_STATUSES, WORK_MODES, EMPLOYMENT_TYPES };

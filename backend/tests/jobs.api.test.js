@@ -67,7 +67,7 @@ describe('POST /api/users/:id/jobs (nested, one-to-many)', () => {
   it('returns 400 for invalid job data', async () => {
     const res = await request(app)
       .post(`/api/users/${ELIF}/jobs`)
-      .send({ title: '', company: 'X', workMode: 'mars' })
+      .send({ title: '', company: ' ', workMode: 'mars' })
       .expect(400);
     const fields = res.body.details.map((detail) => detail.field).sort();
     assert.deepEqual(fields, ['company', 'title', 'workMode']);

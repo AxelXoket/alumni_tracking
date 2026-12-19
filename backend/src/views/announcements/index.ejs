@@ -83,7 +83,7 @@
     </header>
     <p class="form-error" role="alert" hidden></p>
     <label class="field"><span>Title *</span>
-      <input class="input" name="title" required minlength="3" maxlength="150">
+      <input class="input" name="title" required minlength="2" maxlength="200">
     </label>
     <div class="form-row">
       <label class="field"><span>Category *</span>
@@ -98,10 +98,10 @@
       </label>
     </div>
     <label class="field"><span>Author *</span>
-      <input class="input" name="author" required minlength="2" maxlength="100" placeholder="e.g. Career Center">
+      <input class="input" name="author" minlength="2" maxlength="100" placeholder="e.g. Career Center">
     </label>
     <label class="field"><span>Content *</span>
-      <textarea class="input" name="content" required minlength="10" maxlength="5000"></textarea>
+      <textarea class="input" name="content" maxlength="5000"></textarea>
     </label>
     <footer class="dialog__foot">
       <button type="button" class="btn" data-close>Cancel</button>

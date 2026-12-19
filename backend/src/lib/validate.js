@@ -3,6 +3,19 @@ const HttpError = require('./http-error');
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function aliases(input, names) {
+  const result = { ...input };
+  for (const [key, target] of Object.entries(names)) {
+    if (!Object.hasOwn(result, key)) continue;
+    if (Object.hasOwn(result, target) && result[target] !== result[key]) {
+      throw HttpError.badRequest(`Conflicting values for ${target} and ${key}`);
+    }
+    result[target] = result[key];
+    delete result[key];
+  }
+  return result;
+}
+
 function isBlank(value) {
   return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 }
@@ -32,11 +45,22 @@ function checkValue(field, raw, rule) {
 
   let value = raw.trim();
   if (rule.lowercase) value = value.toLowerCase();
-  if (rule.min && value.length < rule.min) {
+  if (rule.min && [...value].length < rule.min) {
     return { error: `${field} must be at least ${rule.min} characters long` };
   }
-  if (rule.max && value.length > rule.max) {
+  if (rule.max && [...value].length > rule.max) {
     return { error: `${field} must be at most ${rule.max} characters long` };
+  }
+  if (rule.type === 'date') {
+    const date = new Date(value + 'T00:00:00Z');
+    if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== value) return { error: field + ' must be a calendar date' };
+  }
+  if (rule.type === 'https') {
+    const url = URL.parse(value);
+    if (!url || url.protocol !== 'https:' || url.username || url.password || /\s/.test(value)) {
+      return { error: field + ' must be an HTTPS URL without credentials' };
+    }
   }
   if (rule.pattern && !rule.pattern.test(value)) {
     return { error: rule.patternMessage || `${field} has an invalid format` };
@@ -62,7 +86,7 @@ function validate(input, schema, { partial = false } = {}) {
     if (isBlank(raw)) {
       if (partial) {
         if (raw !== undefined && rule.required) errors.push({ field, message: `${field} cannot be empty` });
-        else if (raw !== undefined) clean[field] = null;
+        else if (raw !== undefined) clean[field] = rule.default ?? null;
       } else if (rule.required) {
         errors.push({ field, message: `${field} is required` });
       } else {
@@ -90,4 +114,4 @@ function assertUuid(id, field = 'id') {
   }
 }
 
-module.exports = { validate, assertUuid, EMAIL_PATTERN, UUID_PATTERN };
+module.exports = { aliases, validate, assertUuid, EMAIL_PATTERN, UUID_PATTERN };

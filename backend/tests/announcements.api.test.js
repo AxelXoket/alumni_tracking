@@ -86,7 +86,7 @@ describe('POST /api/announcements', () => {
   it('returns 400 with details for invalid input', async () => {
     const res = await request(app)
       .post('/api/announcements')
-      .send({ title: 'Hi', content: 'short', category: 'sports', priority: 'urgent' })
+      .send({ title: 'X', author: 'X', content: 'a'.repeat(5001), category: 'sports', priority: 'urgent' })
       .expect(400);
     const fields = res.body.details.map((detail) => detail.field).sort();
     assert.deepEqual(fields, ['author', 'category', 'content', 'priority', 'title']);
@@ -104,7 +104,7 @@ describe('PUT / PATCH /api/announcements/:id', () => {
   });
 
   it('PUT requires every mandatory field', async () => {
-    await request(app).put(`/api/announcements/${SEEDED_ID}`).send({ title: 'Only a title' }).expect(400);
+    await request(app).put(`/api/announcements/${SEEDED_ID}`).send({ content: 'Missing title' }).expect(400);
   });
 
   it('PATCH updates selected fields only', async () => {

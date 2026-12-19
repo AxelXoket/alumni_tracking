@@ -10,8 +10,9 @@ const { likePattern } = require('../lib/sql');
 const CATEGORIES = ['general', 'academic', 'career', 'event'];
 const PRIORITIES = ['low', 'normal', 'high'];
 
-const COLUMNS = 'id, title, content, category, priority, author, created_at, updated_at';
-const FIELDS = ['title', 'content', 'category', 'priority', 'author'];
+const COLUMNS = 'id, title, content, category, priority, author, publisher_id, created_at, updated_at, ' +
+  "to_char(COALESCE(publication_date, (created_at AT TIME ZONE 'Europe/Istanbul')::date), 'YYYY-MM-DD') AS day";
+const FIELDS = ['title', 'content', 'category', 'priority', 'author', 'date'];
 
 function toAnnouncement(row) {
   if (!row) return null;
@@ -22,6 +23,8 @@ function toAnnouncement(row) {
     category: row.category,
     priority: row.priority,
     author: row.author,
+    publisherId: row.publisher_id,
+    date: row.day,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -62,10 +65,10 @@ class AnnouncementModel {
 
   async create(data) {
     const { rows } = await db.getPool().query(
-      `INSERT INTO announcements (title, content, category, priority, author)
-       VALUES ($1, $2, $3, COALESCE($4, 'normal'), $5)
+      `INSERT INTO announcements (title, content, category, priority, author, publication_date, publisher_id)
+       VALUES ($1, $2, $3, COALESCE($4, 'normal'), $5, $6, $7)
        RETURNING ${COLUMNS}`,
-      [data.title, data.content, data.category, data.priority ?? null, data.author],
+      [data.title, data.content, data.category, data.priority ?? null, data.author, data.date, data.publisherId],
     );
     return toAnnouncement(rows[0]);
   }
@@ -74,7 +77,7 @@ class AnnouncementModel {
     if (!isUuid(id)) return null;
     const fields = FIELDS.filter((field) => field in changes);
     if (fields.length === 0) return this.findById(id);
-    const sets = fields.map((field, index) => `${field} = $${index + 1}`);
+    const sets = fields.map((field, index) => `${field === 'date' ? 'publication_date' : field} = $${index + 1}`);
     const params = [...fields.map((field) => changes[field]), id];
     const { rows } = await db.getPool().query(
       `UPDATE announcements SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING ${COLUMNS}`,

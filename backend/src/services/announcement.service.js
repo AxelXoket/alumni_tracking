@@ -1,14 +1,21 @@
 const { announcementModel, CATEGORIES, PRIORITIES } = require('../models/announcement.model');
 const HttpError = require('../lib/http-error');
-const { validate } = require('../lib/validate');
+const { validate, aliases } = require('../lib/validate');
 
 const ANNOUNCEMENT_SCHEMA = {
-  title: { required: true, min: 3, max: 150 },
-  content: { required: true, min: 10, max: 5000 },
-  category: { required: true, oneOf: CATEGORIES },
+  title: { required: true, min: 2, max: 200 },
+  content: { default: '', max: 5000 },
+  category: { default: 'general', oneOf: CATEGORIES },
   priority: { oneOf: PRIORITIES, default: 'normal' },
-  author: { required: true, min: 2, max: 100 },
+  author: { default: 'Alumni Office', min: 2, max: 100 },
+  date: { type: 'date' },
 };
+
+function noticeData(input, partial = false) {
+  const body = aliases(input, { publicationDate: 'date', publication_date: 'date', publisher_id: 'publisherId' });
+  if ('publisherId' in body) throw HttpError.badRequest('The session determines the publisher');
+  return validate(body, ANNOUNCEMENT_SCHEMA, { partial });
+}
 
 function parseFilters({ category, priority, search } = {}) {
   const filters = {};
@@ -38,18 +45,18 @@ async function getAnnouncement(id) {
   return item;
 }
 
-async function createAnnouncement(body) {
-  return announcementModel.create(validate(body, ANNOUNCEMENT_SCHEMA));
+async function createAnnouncement(body, publisherId = null) {
+  return announcementModel.create({ ...noticeData(body), publisherId });
 }
 
 async function replaceAnnouncement(id, body) {
   await getAnnouncement(id);
-  return announcementModel.update(id, validate(body, ANNOUNCEMENT_SCHEMA));
+  return announcementModel.update(id, noticeData(body));
 }
 
 async function updateAnnouncement(id, body) {
   await getAnnouncement(id);
-  return announcementModel.update(id, validate(body, ANNOUNCEMENT_SCHEMA, { partial: true }));
+  return announcementModel.update(id, noticeData(body, true));
 }
 
 async function deleteAnnouncement(id) {
