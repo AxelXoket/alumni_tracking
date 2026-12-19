@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<section class="card editor">
+  <a href="/<%= active %>">Back to <%= active %></a>
+  <h1><%= title %></h1>
+  <% if (problem) { %><p class="form-error" role="alert"><%= problem %></p><% } %>
+  <form method="post">
+    <input type="hidden" name="_form" value="page">
+    <%- include('partials/fields') %>
+    <div class="profile__actions">
+      <button class="btn btn--primary" type="submit">Save</button>
+      <a class="btn" href="/<%= active %>">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('partials/footer') %>

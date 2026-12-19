@@ -7,7 +7,7 @@ const { flashFrom, formAction } = require('../../lib/web');
  */
 
 async function index(req, res) {
-  const [users, counts] = await Promise.all([userService.listUsers(), userService.getRoleCounts()]);
+  const [users, counts] = await Promise.all([userService.listUsers(res.locals.filters), userService.getRoleCounts()]);
   res.render('users/index', {
     title: 'Users',
     active: 'users',
@@ -22,7 +22,11 @@ async function index(req, res) {
 
 async function show(req, res) {
   const user = await userService.getUser(req.params.id);
-  res.render('users/show', { title: user.name, active: 'users', user });
+  const [jobs, applications] = await Promise.all([
+    require('../../services/job.service').listJobsOfUser(user.id),
+    require('../../services/application.service').listApplicationsOfUser(user.id),
+  ]);
+  res.render('users/show', { jobs, applications, title: user.name, active: 'users', user });
 }
 
 const create = formAction('/users', (req) => userService.createUser(req.body), 'created');

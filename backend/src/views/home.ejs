@@ -1,55 +1,47 @@
 <%- include('partials/header') %>
-<section class="hero">
-  <p class="eyebrow">Course project</p>
-  <h1>Keep in touch with every graduate.</h1>
-  <p class="lead">
-    The Alumni Tracking System keeps alumni, students and faculty in one place and exposes
-    everything through a documented REST API.
-  </p>
-  <div class="hero__actions">
-    <a class="btn btn--primary" href="/api/docs">Open API docs</a>
-    <a class="btn" href="/users">Manage users</a>
+<section class="front">
+  <div class="front__copy">
+    <p class="eyebrow">Alumni network</p>
+    <h1>After graduation<span>.</span></h1>
+    <p>Find opportunities, follow department news and stay in touch.</p>
+    <div class="page-head__actions">
+      <a class="btn btn--primary" href="/jobs">Browse jobs</a>
+      <a class="btn" href="/announcements">Read announcements</a>
+    </div>
+  </div>
+  <img class="campus" src="/campus.svg" alt="" width="540" height="284">
+</section>
+<section class="tally" aria-label="Community statistics">
+  <% for (const [key, label] of Object.entries({members:'Members', openings:'Open jobs', notices:'Announcements', applications:'Applications'})) { %>
+    <div><strong><%= counts[key] %></strong><span><%= label %></span></div>
+  <% } %>
+</section>
+<section>
+  <h2 class="section-title">Explore the network</h2>
+  <div class="directory">
+    <% const links = [
+      ['jobs', 'Job board', 'Find openings by company, city and work mode.'],
+      ['announcements', 'Announcements', 'Read academic news and upcoming events.'],
+      ['users', 'Directory', 'Look up classmates and faculty.'],
+      ['applications', 'Applications', 'Track decisions and update your cover letter.'],
+      ['about', 'About the project', 'See how the site and database work.'],
+      ['api/docs', 'API reference', 'Explore endpoints and try a request.'],
+    ]; for (const [path, name, description] of links) { %>
+    <a href="/<%= path %>"><strong><%= name %><span aria-hidden="true">↗</span></strong><span><%= description %></span></a>
+    <% } %>
   </div>
 </section>
-
-<section class="grid grid--3">
-  <article class="card">
-    <h2 class="card__title">Layered backend</h2>
-    <p class="muted">Routes, controllers, services and storage are kept apart, so each layer has one job.</p>
-  </article>
-  <article class="card">
-    <h2 class="card__title">Validated input</h2>
-    <p class="muted">Every write is validated and returns clear 400 / 404 / 409 errors in one JSON format.</p>
-  </article>
-  <article class="card">
-    <h2 class="card__title">One command</h2>
-    <p class="muted">The whole stack starts with <code>docker compose up --build</code>.</p>
-  </article>
-</section>
-
-<section class="card">
-  <h2 class="card__title">Endpoints</h2>
+<details class="card">
+  <summary>HTTP endpoints</summary>
   <div class="table-wrap">
     <table class="table">
-      <thead>
-        <tr><th>Method</th><th>Path</th><th>Description</th></tr>
-      </thead>
+      <thead><tr><th>Method</th><th>Path</th><th>Action</th></tr></thead>
       <tbody>
-        <% endpoints.forEach((endpoint) => { %>
-        <tr>
-          <td><span class="method method--<%= endpoint.method.toLowerCase() %>"><%= endpoint.method %></span></td>
-          <td>
-            <% if (endpoint.example || (endpoint.method === 'GET' && !endpoint.path.includes(':'))) { %>
-              <a href="<%= endpoint.example || endpoint.path %>"><code><%= endpoint.path %></code></a>
-            <% } else { %>
-              <code><%= endpoint.path %></code>
-            <% } %>
-          </td>
-          <td><%= endpoint.description %></td>
-        </tr>
-        <% }) %>
+        <% for (const item of endpoints) { %>
+        <tr><td><%= item.method %></td><td><code><%= item.path %></code></td><td><%= item.description %></td></tr>
+        <% } %>
       </tbody>
     </table>
   </div>
-</section>
+</details>
 <%- include('partials/footer') %>

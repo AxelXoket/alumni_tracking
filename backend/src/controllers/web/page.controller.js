@@ -6,8 +6,13 @@ const ENDPOINTS = Object.entries(paths).flatMap(([key, operations]) =>
     path: key.replace(/\{(\w+)\}/g, ':$1'), method: method.toUpperCase(), description: op.summary,
   })));
 
-function home(req, res) {
-  res.render('home', { title: 'Home', active: 'home', endpoints: ENDPOINTS });
+async function home(req, res) {
+  const { rows: [counts] } = await require('../../db/pool').getPool().query(`
+    SELECT (SELECT count(*)::int FROM users) AS members,
+           (SELECT count(*)::int FROM announcements) AS notices,
+           (SELECT count(*)::int FROM job_postings WHERE status = 'active') AS openings,
+           (SELECT count(*)::int FROM applications) AS applications`);
+  res.render('home', { title: 'Home', active: 'home', counts, endpoints: ENDPOINTS });
 }
 
 function about(req, res) {

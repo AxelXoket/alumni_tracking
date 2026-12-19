@@ -5,7 +5,7 @@ const { flashFrom, formAction } = require('../../lib/web');
 
 async function index(req, res) {
   const [announcements, counts] = await Promise.all([
-    announcementService.listAnnouncements(),
+    announcementService.listAnnouncements(res.locals.filters),
     announcementService.getCategoryCounts(),
   ]);
   res.render('announcements/index', {

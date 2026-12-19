@@ -37,7 +37,7 @@ function errorText(err) {
  * message; anything else is passed to the error handler. `backTo` is a path
  * or a function of the request (e.g. back to the job a form was posted from).
  */
-function formAction(backTo, action, successStatus) {
+function formAction(backTo, action, successStatus, invalid) {
   return async (req, res, next) => {
     const path = typeof backTo === 'function' ? backTo(req) : backTo;
     try {
@@ -45,6 +45,11 @@ function formAction(backTo, action, successStatus) {
       res.redirect(303, withQuery(path, { status: successStatus }));
     } catch (err) {
       if (err instanceof HttpError && err.status < 500) {
+        if (invalid && err.status === 400) {
+          res.status(400);
+          res.locals.problem = errorText(err);
+          return invalid(req, res);
+        }
         res.redirect(303, withQuery(path, { error: errorText(err) }));
       } else {
         next(err);

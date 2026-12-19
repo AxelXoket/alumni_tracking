@@ -8,8 +8,21 @@ const applicationRoutes = require('./application.routes');
 /** Browser pages rendered with EJS. */
 const router = Router();
 
-router.get('/', (req, res) => res.redirect('/home'));
-router.get('/home', pages.home);
+router.get(['/', '/home'], pages.home);
+router.get('/index.html', (req, res) => res.redirect('/'));
+router.get('/about.html', (req, res) => res.redirect('/about'));
+
+const { fields, editor } = require('../../controllers/web/editor');
+router.use((req, res, next) => {
+  res.locals.fields = fields;
+  res.locals.filters = Object.fromEntries(Object.entries(req.query).filter(([, value]) =>
+    typeof value === 'string' && value.trim()));
+  next();
+});
+for (const area of ['users', 'announcements', 'jobs', 'applications']) {
+  const render = editor(area);
+  router.route(['/' + area + '/new', '/' + area + '/:id/edit']).get(render).post(render);
+}
 router.get('/about', pages.about);
 
 router.use('/users', userRoutes);

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="container topbar__inner">
       <a class="brand" href="/home">
@@ -21,12 +22,11 @@
           { key: 'jobs', href: '/jobs', label: 'Jobs' },
           { key: 'applications', href: '/applications', label: 'Applications' },
           { key: 'about', href: '/about', label: 'About' },
-          { key: 'docs', href: '/api/docs', label: 'API Docs' },
         ]; %>
         <% links.forEach((link) => { %>
-          <a href="<%= link.href %>" class="nav__link<%= typeof active !== 'undefined' && active === link.key ? ' is-active' : '' %>"><%= link.label %></a>
+          <a href="<%= link.href %>" <% if (typeof active !== 'undefined' && active === link.key) { %>aria-current="page"<% } %> class="nav__link<%= typeof active !== 'undefined' && active === link.key ? ' is-active' : '' %>"><%= link.label %></a>
         <% }) %>
       </nav>
     </div>
   </header>
-  <main class="container page">
+  <main id="main" tabindex="-1" class="container page">

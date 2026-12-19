@@ -15,11 +15,18 @@
     </div>
     <h1><%= job.title %></h1>
     <p class="job__company"><%= job.company %><% if (job.location) { %> · <%= job.location %><% } %></p>
+    <dl class="facts">
+      <% for (const [label, value] of Object.entries({ Status: job.status, City: job.city, Salary: job.salary,
+        'Apply by': job.applicationDeadline, Contact: job.contactEmail, Requirements: job.requirements })) { if (value) { %>
+        <dt><%= label %></dt><dd><%= value %></dd><% } } %>
+    </dl>
     <div class="article__body"><%= job.description || 'No description yet.' %></div>
     <p class="muted">Posted by <a href="/users/<%= job.userId %>"><%= job.postedBy.name %></a> on <%= formatDate(job.createdAt) %></p>
     <div class="profile__actions">
       <a class="btn" href="/jobs">Back to jobs</a>
       <a class="btn" href="/api/jobs/<%= job.id %>" target="_blank" rel="noopener">View JSON</a>
+      <a class="btn" href="/jobs/<%= job.id %>/edit">Edit</a>
+      <a class="btn" href="/jobs/<%= job.id %>/applications">Review applications</a>
       <form method="post" action="/jobs/<%= job.id %>/delete" class="inline-form" data-confirm="Delete this job posting and all of its applications?">
         <button type="submit" class="btn btn--danger">Delete</button>
       </form>
@@ -33,16 +40,17 @@
     <% } else { %>
     <form method="post" action="/jobs/<%= job.id %>/apply" data-endpoint="/api/jobs/<%= job.id %>/applications"
           data-method="POST" data-success="applied" data-redirect="/jobs/<%= job.id %>" class="stack">
-      <p class="form-error" role="alert" hidden></p>
+      <p class="form-error" role="alert" <%= problem ? '' : 'hidden' %>><%= problem || '' %></p>
       <label class="field"><span>Candidate *</span>
         <select class="input" name="userId" required>
           <option value="">Choose a user…</option>
-          <% candidates.forEach((user) => { %><option value="<%= user.id %>"><%= user.name %> (<%= user.role %>)</option><% }) %>
+          <% candidates.forEach((user) => { %><option value="<%= user.id %>" <%= draft.userId === user.id ? 'selected' : '' %>><%= user.name %> (<%= user.role %>)</option><% }) %>
         </select>
       </label>
       <label class="field"><span>Cover letter</span>
-        <textarea class="input" name="coverLetter" maxlength="2000"></textarea>
+        <textarea class="input" name="coverLetter" maxlength="2000"><%= draft.coverLetter || '' %></textarea>
       </label>
+      <label class="field">Resume URL<input class="input" type="url" name="resumeUrl" value="<%= draft.resumeUrl || '' %>" maxlength="500"></label>
       <button type="submit" class="btn btn--primary">Send application</button>
     </form>
     <% } %>
@@ -63,7 +71,7 @@
           <td><a href="/users/<%= application.userId %>"><%= application.candidate.name %></a></td>
           <td><span class="badge badge--status-<%= application.status %>"><%= application.status %></span></td>
           <td class="muted"><%= application.coverLetter || '-' %></td>
-          <td><%= formatDate(application.createdAt) %></td>
+          <td><a href="/applications/<%= application.id %>"><%= formatDate(application.createdAt) %></a></td>
         </tr>
         <% }) %>
       </tbody>

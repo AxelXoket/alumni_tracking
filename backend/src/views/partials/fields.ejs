@@ -1,0 +1,23 @@
+<% for (const [name, label, type, required, limit] of controls) {
+  const value = values[name] ?? (name === 'priority' ? 'normal' : '');
+%>
+<label class="field">
+  <span><%= label %><%= required ? ' *' : '' %></span>
+  <% if (Array.isArray(type)) { %>
+  <select class="input" name="<%= name %>" <%= required ? 'required' : '' %>>
+    <% if (required) { %><option value="">Choose one</option><% } %>
+    <% for (const option of type) {
+      const [key, text] = Array.isArray(option) ? option : [option, option.replaceAll('_', ' ')];
+    %>
+    <option value="<%= key %>" <%= value === key ? 'selected' : '' %>><%= text %></option>
+    <% } %>
+  </select>
+  <% } else if (type === 'textarea') { %>
+  <textarea class="input" name="<%= name %>" maxlength="<%= limit %>"><%= value %></textarea>
+  <% } else { %>
+  <input class="input" type="<%= type %>" name="<%= name %>" value="<%= value %>" <%= required ? 'required' : '' %>
+    <% if (limit) { %>maxlength="<%= limit %>"<% } %>
+    <% if (name === 'graduationYear') { %>min="1950" max="2100"<% } %>>
+  <% } %>
+</label>
+<% } %>

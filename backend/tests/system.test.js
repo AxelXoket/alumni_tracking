@@ -67,9 +67,11 @@ describe('GET /sum/:number1/:number2', () => {
 });
 
 describe('pages', () => {
-  it('redirects / to /home', async () => {
-    const res = await request(app).get('/').expect(302);
-    assert.equal(res.headers.location, '/home');
+  it('renders the same home page at both entry points', async () => {
+    const res = await request(app).get('/').expect(200);
+    assert.equal(res.text, (await request(app).get('/home').expect(200)).text);
+    await request(app).get('/index.html').expect(302).expect('Location', '/');
+    await request(app).get('/about.html').expect(302).expect('Location', '/about');
   });
 
   for (const path of ['/home', '/about']) {

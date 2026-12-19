@@ -77,17 +77,19 @@ class JobPostingModel {
     if (search) {
       params.push(likePattern(search));
       const n = params.length;
-      where.push(`(j.title ILIKE $${n} OR j.company ILIKE $${n} OR j.location ILIKE $${n} OR j.city ILIKE $${n} OR j.description ILIKE $${n})`);
+      where.push(`(j.title ILIKE $${n} OR j.company ILIKE $${n} OR j.location ILIKE $${n} OR j.city ILIKE $${n} OR j.description ILIKE $${n} OR u.name ILIKE $${n})`);
     }
     const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const { rows } = await db.getPool().query(`${SELECT} ${filter} ORDER BY j.created_at DESC, j.id`, params);
     return rows.map(toJob);
   }
 
-  async findById(id) {
+  async findById(id, { editing = false } = {}) {
     if (!isUuid(id)) return null;
     const { rows } = await db.getPool().query(`${SELECT} WHERE j.id = $1`, [id]);
-    return toJob(rows[0]);
+    const job = toJob(rows[0]);
+    if (editing && job) job.city = rows[0].city;
+    return job;
   }
 
   async findByUserId(userId) {

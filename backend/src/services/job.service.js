@@ -53,8 +53,8 @@ async function listJobs(query, posterId) {
   return jobPostingModel.findAll(filters);
 }
 
-async function getJob(id) {
-  const job = await jobPostingModel.findById(id);
+async function getJob(id, options) {
+  const job = await jobPostingModel.findById(id, options);
   if (!job) throw HttpError.notFound(`Job posting ${id} not found`);
   return job;
 }

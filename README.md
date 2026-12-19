@@ -105,7 +105,7 @@ Compose starts PostgreSQL, waits for `pg_isready`, then builds and starts the AP
 
 | URL | Description |
 |:---|:---|
-| http://localhost:3000/home | Landing page with the endpoint list |
+| http://localhost:3000/home | Home page, also at `/`, with live totals and the endpoint list |
 | http://localhost:3000/users | User directory |
 | http://localhost:3000/announcements | Announcement board |
 | http://localhost:3000/jobs | Job postings |
@@ -130,6 +130,7 @@ npm run dev                    # migrates, seeds and restarts on file changes
 | `npm run dev` | Same as start, restarting on file changes |
 | `npm run migrate` | Apply pending migrations only |
 | `npm run seed` | Load the sample data only (idempotent) |
+| `npm run test:browser` | Run responsive and keyboard tests with installed Chrome in headless mode |
 | `npm test` | Run the test suite against the test database |
 
 ## API Endpoints
@@ -301,7 +302,10 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `records.test.js` | 4 | Job limits, combined filters, notice attribution and application decisions |
 | `upgrade.test.js` | 1 | Rollback, concurrent migration and preservation of older rows |
 | `relations.test.js` | 4 | Parent checks, query intersections, content negotiation and OpenAPI |
-| **Total** | **147** | |
+| `pages.test.js` | 4 | Counts, editors, linked views and server filters |
+| **Total** | **151** | |
+
+Browser checks run separately. See [brand.md](brand.md) for the project identity and [DESIGN.md](DESIGN.md) for layout and interactions.
 
 ## Project Structure
 

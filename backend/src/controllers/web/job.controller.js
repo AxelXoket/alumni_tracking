@@ -6,14 +6,15 @@ const { flashFrom, formAction } = require('../../lib/web');
 /** Web controller for job postings: list, detail, post, apply and delete. */
 
 async function index(req, res) {
-  const [jobs, users] = await Promise.all([jobService.listJobs(), userService.listUsers()]);
+  if (req.params.userId) await userService.getUser(req.params.userId);
+  const [jobs, users] = await Promise.all([jobService.listJobs({ ...res.locals.filters, status: res.locals.filters.state }, req.params.userId), userService.listUsers()]);
   res.render('jobs/index', {
     title: 'Jobs',
     active: 'jobs',
     jobs,
     users,
     stats: {
-      total: jobs.length,
+      total: jobs.filter((job) => job.status === 'active').length,
       flexible: jobs.filter((job) => job.workMode !== 'onsite').length,
       companies: new Set(jobs.map((job) => job.company.toLowerCase())).size,
       applications: jobs.reduce((sum, job) => sum + job.applicationCount, 0),
@@ -37,6 +38,8 @@ async function show(req, res) {
     title: job.title,
     active: 'jobs',
     job,
+    draft: req.body || {},
+    problem: res.locals.problem,
     applications,
     // people who can still apply: not the poster and not already applied
     candidates: users.filter((user) => user.id !== job.userId && !appliedIds.has(user.id)),
@@ -53,6 +56,9 @@ const apply = formAction(
   (req) => `/jobs/${encodeURIComponent(req.params.id)}`,
   (req) => applicationService.apply(req.params.id, req.body),
   'applied',
+  show,
 );
 
-module.exports = { index, show, create, destroy, apply };
+const postForUser = formAction('/jobs', (req) => jobService.createJobForUser(req.params.userId, req.body), 'created');
+
+module.exports = { postForUser, index, show, create, destroy, apply };

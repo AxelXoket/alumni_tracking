@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 284" fill="#fbfbfa" stroke="#7a1f2e" stroke-linejoin="round">
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M-1 1l2-2M0 5l5-5M4 6l2-2" stroke-width=".55"/></pattern>
+    <g id="window"><path d="M0 32V7a7 7 0 0 1 14 0v25Z" fill="url(#hatch)"/><path d="M7 0v32M0 9h14M0 20h14M-2 33h18"/></g>
+    <g id="bay"><use href="#window"/><use href="#window" y="50"/></g>
+    <g id="wing"><path d="M0 0h132v112H0zM-4 0l20-22h100l20 22Z"/><path d="M-6 0h144v6H-6zM0 50h132v3H0zM0 99h132v4H0z"/><use href="#bay" x="12" y="11"/><use href="#bay" x="43" y="11"/><use href="#bay" x="74" y="11"/><use href="#bay" x="105" y="11"/></g>
+    <g id="column"><path d="M2 0h11l2 90H0zM-2 90h19v5H-2zM-2 0h19v-6H-2Z"/><path d="M6 2 5 88M10 2l1 86"/></g>
+    <g id="tree"><path d="M0 0q-38-2-23-42-6-26 8-31 15-87 32 2 12 10 7 29Q43-5 0 0Z" fill="#f0e5e7"/><path d="M0 32v-115M0-42l13-13M0-22l-16-15M0-6l18-18M0-56l-8-8" fill="none"/></g>
+  </defs>
+  <circle cx="308" cy="146" r="129" fill="#f0e5e7" stroke="none"/>
+  <path d="M16 264h510M60 272h407M91 280h340M6 264h5M437 66q8-7 15 0 6-11 19-9M75 93q11-3 16 4 4-8 14-8M108 56q11 0 14 6 9-8 19-6" fill="none"/>
+  <use href="#wing" x="46" y="150"/><use href="#wing" x="362" y="150"/>
+  <path d="M222 118V77h96v41Z" fill="url(#hatch)"/>
+  <path d="M226 77q1-34 44-46 43 12 44 46Z"/><path d="M240 76q4-33 30-45 26 12 30 45M270 30v48M268 30V7h3v23M219 77h102v6H219z"/>
+  <path d="M181 148h178v114H181z" fill="url(#hatch)"/>
+  <path d="M250 259v-56a20 20 0 0 1 40 0v56Z" fill="#7a1f2e"/>
+  <path d="M270 184v75m-19-52h38" stroke="#fbfbfa"/>
+  <use href="#column" x="182" y="158"/><use href="#column" x="215" y="158"/><use href="#column" x="310" y="158"/><use href="#column" x="343" y="158"/>
+  <path d="M171 141h198v12H171zM164 141l106-50 106 50Z"/><path d="M191 135l79-37 79 37Z" fill="url(#hatch)"/>
+  <circle cx="270" cy="121" r="11"/><path d="M270 112v9l6 3M178 253h184v5H178zM173 258h194v5H173z"/>
+  <use href="#tree" x="41" y="232"/><use href="#tree" x="496" y="232"/><use href="#tree" transform="translate(76 239) scale(.74)"/><use href="#tree" transform="translate(465 240) scale(.72)"/>
+</svg>

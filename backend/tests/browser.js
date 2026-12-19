@@ -1,0 +1,110 @@
+const { it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+const { join } = require('node:path');
+const { prepareDatabase, closeDatabase } = require('./helpers/database');
+const testServer = require('./helpers/server');
+const { userModel } = require('../src/models/user.model');
+const { jobPostingModel } = require('../src/models/job-posting.model');
+const { announcementModel } = require('../src/models/announcement.model');
+const { applicationModel } = require('../src/models/application.model');
+
+const app = testServer();
+let browser, origin, entries;
+const output = process.env.SCREENSHOT_DIR;
+before(async () => {
+  await prepareDatabase();
+  origin = 'http://127.0.0.1:' + app.address().port;
+  const groups = { users: userModel, announcements: announcementModel, jobs: jobPostingModel, applications: applicationModel };
+  entries = ['/', '/about'];
+  for (const [area, model] of Object.entries(groups)) {
+    const [item] = await model.findAll();
+    const base = '/' + area;
+    entries.push(base, base + '/new', base + '/' + item.id, base + '/' + item.id + '/edit');
+  }
+  console.log('Browser entry points', entries);
+  browser = await chromium.launch({
+    channel: 'chrome', headless: true, args: [
+      '--disable-gpu', '--no-first-run', '--disable-background-networking', '--disable-quic',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--proxy-server=http://127.0.0.1:1',
+    ],
+  });
+});
+after(async () => {
+  await browser?.close();
+  await closeDatabase();
+});
+
+async function openPage(width, javaScriptEnabled = true) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled, serviceWorkers: 'block' });
+  page.setDefaultTimeout(5000);
+  await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ?
+    route.continue() : route.abort());
+  return page;
+}
+
+for (const width of [360, 768, 1440]) {
+  it('fits all pages and restores keyboard focus at ' + width, async () => {
+    const page = await openPage(width);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    for (const [index, path] of entries.entries()) {
+      const response = await page.goto(origin + path);
+      assert.equal(response.status(), 200, path);
+      if (output) await page.screenshot({ path: join(output, width + '-' + index + '.png'), fullPage: true });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.equal(overflow, 0, path + ' overflows by ' + overflow);
+      assert.ok(await page.locator('h1').first().isVisible(), path);
+    }
+    await page.goto(origin + '/jobs');
+    const trigger = page.locator('[href="/jobs/new"]');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('dialog[open]').isVisible());
+    assert.ok(await page.locator('dialog :focus').count());
+    await page.keyboard.press('Escape');
+    assert.ok(await trigger.evaluate((node) => document.activeElement === node));
+    assert.deepEqual(errors, []);
+    const [person] = await userModel.findAll();
+    const job = await jobPostingModel.create({ title: 'Research ' + width, company: 'College', userId: person.id });
+    const fallback = await openPage(width, false);
+    await fallback.goto(origin + '/jobs/' + job.id);
+    const [candidate] = await fallback.selectOption('aside [name=userId]', { index: 1 });
+    await fallback.fill('[name=coverLetter]', 'A new letter');
+    await fallback.fill('[name=resumeUrl]', 'http://example.org/cv');
+    await fallback.click('aside button[type=submit]');
+    await fallback.waitForSelector('aside [role=alert]');
+    assert.equal(await fallback.inputValue('aside [name=userId]'), candidate);
+    assert.equal(await fallback.inputValue('[name=coverLetter]'), 'A new letter');
+    assert.equal(await fallback.inputValue('[name=resumeUrl]'), 'http://example.org/cv');
+    await fallback.fill('[name=resumeUrl]', 'https://example.org/cv');
+    await fallback.click('aside button[type=submit]');
+    await fallback.waitForURL('**/jobs/' + job.id + '?status=applied');
+    assert.equal((await applicationModel.findByPair(candidate, job.id)).coverLetter, 'A new letter');
+    await fallback.close();
+    await page.close();
+  });
+}
+
+it('reaches forms and retains rejected input without JavaScript', async () => {
+  const page = await openPage(360, false);
+  for (const area of ['users', 'announcements', 'jobs', 'applications']) {
+    await page.goto(origin + '/' + area);
+    await page.locator('[href="/' + area + '/new"]').click();
+    await page.waitForURL('**/' + area + '/new');
+    assert.ok(await page.locator('main form button[type=submit]').isVisible());
+  }
+  await page.goto(origin + '/announcements/new');
+  await page.fill('[name=title]', 'A');
+  await page.fill('[name=content]', 'Keep this <text>');
+  await page.click('main button[type=submit]');
+  await page.waitForSelector('[role=alert]');
+  assert.equal(await page.inputValue('[name=content]'), 'Keep this <text>');
+  await page.fill('[name=title]', 'Upcoming visit');
+  await page.click('main button[type=submit]');
+  await page.waitForURL('**/announcements?status=created');
+  await page.getByText('Upcoming visit', { exact: true }).first().click();
+  await page.locator('a[href$="/edit"]').click();
+  assert.equal(await page.inputValue('[name=title]'), 'Upcoming visit');
+  await page.close();
+});

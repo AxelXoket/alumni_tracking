@@ -19,11 +19,18 @@
     <dt>ID</dt><dd><code><%= user.id %></code></dd>
   </dl>
   <div class="profile__actions">
+    <a class="btn" href="/users/<%= user.id %>/edit">Edit</a>
     <a class="btn" href="/users">Back to list</a>
     <a class="btn" href="/api/users/<%= user.id %>" target="_blank" rel="noopener">View JSON</a>
     <form method="post" action="/users/<%= user.id %>/delete" class="inline-form" data-confirm="Delete <%= user.name %>? This cannot be undone.">
       <button type="submit" class="btn btn--danger">Delete</button>
     </form>
   </div>
+</section>
+<section class="grid grid--2">
+  <div class="card"><h2><a href="/users/<%= user.id %>/jobs">Job postings (<%= jobs.length %>)</a></h2>
+    <% for (const job of jobs) { %><p><a href="/jobs/<%= job.id %>"><%= job.title %></a></p><% } %></div>
+  <div class="card"><h2><a href="/users/<%= user.id %>/applications">Applications (<%= applications.length %>)</a></h2>
+    <% for (const item of applications) { %><p><a href="/applications/<%= item.id %>"><%= item.job.title %></a></p><% } %></div>
 </section>
 <%- include('../partials/footer') %>
