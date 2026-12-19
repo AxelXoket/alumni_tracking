@@ -129,6 +129,7 @@ const jobFields = {
   description: { type: 'string', maxLength: 5000, nullable: true },
 };
 
+const { role: membershipRole, ...profileFields } = userFields;
 const summary = (props) => ({ type: 'object', properties: props });
 
 const conflictResponse = {
@@ -231,7 +232,7 @@ const document = {
       tag: 'Users',
       noun: 'User',
       schema: 'User',
-      inputSchema: 'UserInput',
+      inputSchema: 'UserInput', createSchema: 'UserCreate',
       patchSchema: 'UserPatch',
       conflict: 'Email already in use',
       filters: [
@@ -305,9 +306,10 @@ const document = {
           database: { type: 'object', properties: { connected: { type: 'boolean' } } },
         },
       },
-      User: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, ...userFields, jobs: { type: 'array', items: ref('JobPosting') }, ...timestamps } },
-      UserInput: { type: 'object', required: ['name', 'email'], properties: userFields },
-      UserPatch: { type: 'object', properties: userFields, minProperties: 1 },
+      User: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, ...userFields, emailVerified: { type: 'boolean' }, jobs: { type: 'array', items: ref('JobPosting') }, ...timestamps } },
+      UserCreate: { type: 'object', required: ['name', 'email'], properties: userFields },
+      UserInput: { type: 'object', required: ['name', 'email'], properties: profileFields },
+      UserPatch: { type: 'object', properties: profileFields, minProperties: 1 },
       Announcement: {
         type: 'object',
         properties: { id: { type: 'string', format: 'uuid' }, ...announcementFields, publisherId: { type: 'string', format: 'uuid', nullable: true }, ...timestamps },
@@ -350,7 +352,8 @@ const document = {
           ...timestamps,
         },
       },
-      ApplicationEdit: { type: 'object', required: ['status'], properties: applicationFields },
+      ApplicationEdit: { type: 'object', properties: applicationFields,
+        description: 'Applicants replace the letter and resume or withdraw. Reviewers submit a status.' },
       ApplicationPatch: { type: 'object', minProperties: 1, properties: applicationFields },
       AlreadyApplied: {
         type: 'object',
@@ -441,14 +444,14 @@ paths['/api/admin/overview'] = { get: {
   responses: { ...adminErrors, 200: ok('Administration', summary({
     counts: { type: 'object', additionalProperties: { type: 'integer' } },
     users: { type: 'array', items: summary({ id: { type: 'string', format: 'uuid' }, name: userFields.name,
-      role: userFields.role, emailVerified: { type: 'boolean' }, isAlumni: { type: 'boolean' } }) },
+      role: membershipRole, emailVerified: { type: 'boolean' }, isAlumni: { type: 'boolean' } }) },
     mail: { type: 'object' },
     errors: { type: 'array', maxItems: 15, items: { type: 'object' } },
   })) },
 } };
 paths['/api/admin/users/{id}/role'] = { patch: {
   summary: 'Change a membership role', security: signed, parameters: [idParam('Account UUID')],
-  requestBody: { required: true, ...json({ ...summary({ role: userFields.role }), required: ['role'] }) },
+  requestBody: { required: true, ...json({ ...summary({ role: membershipRole }), required: ['role'] }) },
   responses: { ...adminErrors, 200: ok('Updated account', ref('User')), 400: errorResponse('Invalid role'),
     404: errorResponse('Unknown account'), 409: errorResponse('Last active administrator') },
 } };

@@ -21,21 +21,24 @@
 
 Alumni Tracking System is a Node.js / Express application that keeps a department's **alumni, students, faculty and administrators** in one place. It exposes a documented **REST API** (Swagger UI included), serves **server-rendered pages** for managing the data in a browser, and stores everything in **PostgreSQL 16**. Configure the database password before starting Compose.
 
-The project was built week by week as course work. It started with an in-memory user API, moved to an MVC structure, then to PostgreSQL with migrations, and finally added relations between tables: job postings and applications.
+The project was built week by week as course work. It started with an in-memory user API, moved to MVC and PostgreSQL, then gained postings, applications and account access.
 
 ## Features
 
+- **Member accounts** - Registration, email verification, recovery, personal profiles and role-based administration
+- **Campus dashboard** - Personal job listings, submitted applications, the latest four notices and weather when available
+
 - **REST API** - CRUD for users, announcements, job postings and applications, with filters (`?role=`, `?category=`, `?workMode=`, `?status=`, `?search=`) and plain JSON responses
 - **MVC with Dual Controllers** - Every resource has an API controller (JSON, `/api/...`) and a web controller (HTML pages); both share one service layer
-- **Relational Schema** - `users 1 ──< N job_postings` and `users N >──< M job_postings` through `applications`, with `ON DELETE CASCADE` on every foreign key
+- **Relational schema** - Deleting a user removes dependent postings, applications and account links. Notices keep their public signature and lose the publisher reference.
 - **Nested Routes** - `/api/users/:id/jobs`, `/api/users/:id/applications`, `/api/jobs/:id/applications`; the parent always comes from the URL
 - **Duplicate Protection** - One application per user per job, checked in the service *and* by a `UNIQUE` constraint; duplicates return `409 Conflict`
-- **Validation Everywhere** - Request bodies are validated in the service layer (400 with per-field details) and repeated as `CHECK` constraints in the database
+- **Validation** - Services validate request fields. PostgreSQL enforces uniqueness, references and record constraints.
 - **SQL Migrations & Seeding** - Versioned migrations tracked in `schema_migrations` (one transaction per file, advisory lock), idempotent seeds and factories
-- **Server-Rendered UI** - EJS pages with live search, filters, statistics and `<dialog>` forms; every action also works **without JavaScript** through plain form posts
-- **Burgundy / Off-White Design** - Custom stylesheet with serif headings, square corners on every element, no UI framework and no external assets
+- **Browser pages** - EJS renders filters, counters and forms. JavaScript adds search and quick dialogs.
+- **Burgundy / Off-White Design** - Custom stylesheet with serif headings, square corners on every element, local CSS and an original campus illustration
 - **Swagger Documentation** - Full OpenAPI 3.0 document at `/api/docs`, including schemas, filters and error responses
-- **One-Command Startup** - Docker Compose waits for the database healthcheck, then the API migrates, seeds and starts; data lives in a named volume
+- **Startup** - Compose waits for database readiness. The API applies migrations before listening. Example rows are opt-in.
 - **Tested Against Real PostgreSQL** - Integration, model and isolation tests with `node:test` + Supertest on a separate test database
 
 ## Architecture
@@ -110,7 +113,7 @@ Compose starts PostgreSQL, waits for readiness and starts the API. Migrations fi
 
 | URL | Description |
 |:---|:---|
-| http://localhost:3000/home | Home page, also at `/`, with live totals and the endpoint list |
+| http://localhost:3000/home | Home page, also at `/`, with live totals and navigation |
 | http://localhost:3000/users | User directory |
 | http://localhost:3000/announcements | Announcement board |
 | http://localhost:3000/jobs | Job postings |
@@ -135,6 +138,7 @@ npm run dev                    # migrate, listen and restart on file changes
 | `npm run dev` | Same as start, restarting on file changes |
 | `npm run migrate` | Apply pending migrations only |
 | `npm run seed` | Load the sample data only (idempotent) |
+| `npm run test:gate` | Check route matching and coverage rules without PostgreSQL |
 | `npm run test:browser` | Run responsive and keyboard tests with installed Chrome in headless mode |
 | `npm test` | Run the test suite against the test database |
 
@@ -220,6 +224,8 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 
 ### Users
 
+Directory reads require a session. Account creation through this resource, updates and deletion require an administrator. Use `/api/auth/register` for self-registration and `/profile` for personal changes. A missing session returns 401 and a disallowed action returns 403.
+
 | Endpoint | Description | Errors |
 |:---|:---|:---|
 | `GET /api/users` | List users (`?role=`, `?search=`) | 400 |
@@ -243,7 +249,7 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 |:---|:---|:---|
 | `GET /api/users/:id/jobs` | Jobs posted by the user | 404 |
 | `POST /api/users/:id/jobs` | Publish under the account in the URL after checking its identity | 400, 404 |
-| `GET /api/jobs` | List, newest first (`?userId=`, `?workMode=`, `?search=`) | 400 |
+| `GET /api/jobs` | Filter by `userId`, `workMode`, `employmentType`, `status`, `city`, `company` and `search` | 400 |
 | `POST /api/jobs` | Use the session account. Administrators may select another publisher | 400, 404 |
 | `GET` · `PUT` · `PATCH` · `DELETE /api/jobs/:id` | Read, replace, update, delete (cascades to applications) | 400, 404 |
 
@@ -258,7 +264,7 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 | `POST /api/applications` | Apply as the current account with `jobPostingId` in the body | 400, 404, **409** |
 | `GET /api/applications/:id` | Get one application | 404 |
 | `PUT` · `PATCH /api/applications/:id` | Replace or edit the cover letter, HTTPS resume URL and status, including `withdrawn` | 400, 404 |
-| `DELETE /api/applications/:id` | Delete the application | 404 |
+| `DELETE /api/applications/:id` | Permanently delete as an administrator | 401, 403, 404 |
 
 Application routes also accept the prefixes `/api/users/:candidateId`, `/api/jobs/:jobId` and `/api/users/:posterId/jobs/:jobId` before `/applications`. Each prefix supports list, create and all four detail methods. The nested job detail at `/api/users/:posterId/jobs/:jobId` supports the same methods as the root job detail. An invalid UUID returns 400 and a mismatched parent returns 404. Send `Prefer: return=minimal` for an empty 204 on deletion. The default is a 200 JSON response.
 
@@ -270,28 +276,34 @@ A second application by the same user to the same job returns 409 with these fie
 
 ### Examples
 
-```bash
-# create a user
-curl -X POST http://localhost:3000/api/users \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Zeynep Arslan","email":"zeynep@alumni.example.edu","graduationYear":2021}'
+Set `ADMIN_TOKEN`, `POSTER_TOKEN` and `APPLICANT_TOKEN` in a private shell from the corresponding login responses. Use different accounts for posting and applying. Set `POSTER_ID` to the publisher's UUID and `JOB_ID` to the new job's UUID.
 
-# Elif posts a job (poster taken from the URL)
-curl -X POST http://localhost:3000/api/users/6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e01/jobs \
+```bash
+base=http://localhost:3000/api
+
+curl -X POST "$base/users" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Example Graduate","email":"graduate@example.org","graduationYear":2021}'
+
+curl -X POST "$base/users/$POSTER_ID/jobs" \
+  -H "Authorization: Bearer $POSTER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"title":"QA Engineer","company":"Galata Software","workMode":"remote"}'
 
-# Mert applies - sending the same request twice returns 409
-curl -X POST http://localhost:3000/api/jobs/<jobId>/applications \
+curl -X POST "$base/jobs/$JOB_ID/applications" \
+  -H "Authorization: Bearer $APPLICANT_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"userId":"6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e02","coverLetter":"Final-year student, keen on testing."}'
+  -d '{"coverLetter":"Final-year student, keen on testing."}'
 ```
+
+Repeating the last request returns 409. The session identifies the applicant.
 
 ## Pages
 
 | Page | Description |
 |:---|:---|
-| `/home` · `/about` | Landing page with the endpoint list · tech stack and request flow |
+| `/home` · `/about` | Campus overview with counters · tech stack and request flow |
 | `/users` · `/users/:id` | Directory with role statistics, search, role filter, create / edit / delete; profile page |
 | `/announcements` · `/announcements/:id` | Card board with category / priority filters and badges; detail page |
 | `/jobs` · `/jobs/:id` | Job board with work-mode / type filters, post and apply dialogs; job page with its applications |
@@ -308,7 +320,7 @@ curl -X POST http://localhost:3000/api/jobs/<jobId>/applications \
   <img src="assets/applications.png" alt="Applications page" width="400">
 </p>
 
-The lists are rendered on the server, so every page works with JavaScript turned off: forms post to the page routes, and the controller redirects back with `?status=...` or `?error=...` (redirect-after-post). With JavaScript on, `public/js/app.js` adds the following on top, driven only by `data-*` attributes:
+Server-rendered lists and forms support ordinary navigation. Form posts return validation feedback or redirect after saving. With JavaScript on, `public/js/app.js` adds the following on top, driven only by `data-*` attributes:
 
 - forms open in `<dialog>` windows and are sent to the JSON API
 - rows and cards are filtered while you type
@@ -321,7 +333,8 @@ PostgreSQL 16 stores all data. The full design is in the **[Data Design Document
 | Table | Key points |
 |:---|:---|
 | `users` | UUID key, case-insensitive unique `email`, `role` check, `updated_at` trigger |
-| `announcements` | Category / priority checks, content length check, indexed by `created_at DESC` |
+| `account_links` | Purpose, expiry, address and digest of the single-use link |
+| `announcements` | Nullable publisher reference. Category / priority checks, content length check, indexed by `created_at DESC` |
 | `job_postings` | `user_id` → `users` (**1:N**, cascade), work mode / employment type checks |
 | `applications` | `user_id` → `users`, `job_posting_id` → `job_postings` (**N:M join**, cascade), `UNIQUE (user_id, job_posting_id)` |
 
@@ -339,7 +352,9 @@ Sample data comes from `db/seeds/*.sql` (users, announcements) and from the **fa
 ```bash
 cd backend
 npm ci
+npm run test:gate
 npm test
+npm run test:browser
 ```
 
 Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. Install development dependencies, including the optional platform binary. Run as a regular user. The runner rejects inherited database settings and does not load the application environment file. Each connection checks the server, port, role, database and run identifier before use. Test files run serially and reload sample data between cases.
@@ -364,14 +379,26 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `pages.test.js` | 4 | Counts, editors, linked views and server filters |
 | `auth.test.js` | 6 | Registration, activation, sessions, form protection and first administrator |
 | `access.test.js` | 6 | Roles, private records, publication rights, withdrawal and concurrent administrator changes |
-| **Total** | **163** | |
+| `portal.test.js` | 5 | Personal lists, profile boundaries, publishing accounts and totals |
+| `mail.test.js` | 5 | Email privacy, delivery states, expiry and concurrent password changes |
+| `services.test.js` | 5 | Image validation, weather caching, failure and timeouts |
+| `startup.test.js` | 5 | TLS, interrupted connections, shutdown, empty starts and restore |
+| `contract.test.js` | 3 | API operations, form recovery, populated editors and diagnostics |
+| `gate.test.js` | 3 | Route normalization and missing requests |
+| **Total** | **189** | Includes the three gate checks |
 
-Browser checks run separately. See [brand.md](brand.md) for the project identity and [DESIGN.md](DESIGN.md) for layout and interactions.
+The full run checks successful requests for 132 method and path pairs, including the expected errors on the diagnostic and 404 pages. It records the response code and test file for each pair. Seven Chrome tests run separately at 360, 768 and 1440 px and cover keyboard navigation, account recovery, publishing and image restrictions.
+
+The TLS test generates a temporary certificate in memory with OpenSSL. Windows uses the executable bundled with Git for Windows under Program Files. Linux uses `openssl` on the path. Browser tests require Google Chrome. The [CI workflow](.github/workflows/ci.yml) targets Node 22 on Ubuntu. [Action results](https://github.com/AxelXoket/alumni_tracking/actions) are separate from local runs.
+
+The four screenshots above use test records. See [brand.md](brand.md) for the project identity and [DESIGN.md](DESIGN.md) for layout and interactions.
 
 ## Project Structure
 
 ```
 alumni_tracking/
+├── .github/workflows/ci.yml          # checks for main and pull requests
+├── render.yaml                       # deployment template
 ├── docker-compose.yml                # db (PostgreSQL 16) + api, pgdata volume, healthcheck
 ├── .env.example                      # legacy demo example
 ├── ddd.md                            # data design document
@@ -387,6 +414,9 @@ alumni_tracking/
     │   ├── app.js                    # Express app: Helmet, CORS, Morgan, parsers, routes
     │   ├── config/index.js           # environment settings
     │   ├── controllers/
+    │   │   ├── auth.js               # access, verification and recovery
+    │   │   ├── portal.js             # personal and administration pages
+    │   │   ├── services.js           # weather and service status
     │   │   ├── api/                  # system, user, announcement, job, application (JSON)
     │   │   └── web/                  # page, user, announcement, job, application (HTML)
     │   ├── db/
@@ -398,7 +428,7 @@ alumni_tracking/
     │   │   └── factories/            # job posting and application factories
     │   ├── docs/openapi.js           # OpenAPI 3.0 document
     │   ├── lib/                      # HttpError, JSON replies, validator, SQL + form helpers
-    │   ├── middleware/               # 404 and error handlers
+    │   ├── middleware/               # sessions, access checks, request logs and errors
     │   ├── models/                   # user, announcement, job-posting, application
     │   ├── routes/
     │   │   ├── api/                  # /api/* and the JSON utility endpoints
@@ -440,18 +470,6 @@ For Coolify, select the root Compose file, set `NODE_ENV=production`, `DB_PASSWO
 
 These files describe intended settings. No public deployment is recorded here.
 
-## Weekly Progress
+## Project history
 
-- [x] **Weeks 1-3** - Express setup, health / hello / sum endpoints, home and about pages, Docker Compose, in-memory user CRUD, Swagger docs
-- [x] **Week 4 (in class)** - MVC refactor: `UserModel`, separate API and web controllers, `/users` page
-- [x] **Week 4 (homework)** - Announcements with the same MVC pattern and an `/announcements` board
-- [x] **Week 5** - PostgreSQL persistence, SQL migrations, seeds, `pgdata` volume, [ddd.md](ddd.md)
-- [x] **Week 6 (in class)** - Job postings (1:N) and applications (N:M), nested routes, 409 on duplicate application, factory seeding
-- [x] **Week 6 (homework)** - Pages for job postings and applications
-- [x] Plain JSON responses, burgundy / off-white redesign, dependency audit clean
-
----
-
-<p align="center">
-  <sub>Built as course work - from an in-memory API to a relational, tested, one-command stack.</sub>
-</p>
+The course work started with Express utilities, in-memory records and basic pages. The next stages introduced MVC, announcements, PostgreSQL persistence, migrations, job postings and applications. The current version also includes personal accounts, permission checks, service integrations and automated checks. The [commit history](https://github.com/AxelXoket/alumni_tracking/commits/main/) records the actual changes.

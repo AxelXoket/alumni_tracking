@@ -6,6 +6,7 @@ const { allow, host } = require('./network');
 
 module.exports = function testServer(options) {
   const server = http.createServer(createApp(options));
+  require('./routes').record(server);
   before(async () => {
     server.listen(0, host);
     await once(server, 'listening');

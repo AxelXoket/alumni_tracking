@@ -67,13 +67,12 @@ volumes:
   `docker compose down` and `docker compose up --build` keep the data; only
   `docker compose down -v` deletes it.
 - **Start order.** The `db` service reports healthy only after `pg_isready`
-  succeeds. The `api` service waits for that, then runs the migrations and
-  seeds before it starts listening, so the first request already sees the
-  full schema.
+  succeeds. The `api` service waits for that, then migrates before listening.
+  Example data requires an explicit development setting.
 - **Network.** Compose puts both services on the project's default network.
   The API reaches the database by its service name, `db`. Port 5432 is also
-  published on the host (`DB_EXTERNAL_PORT`) for tools such as `psql`, and
-  for running the tests.
+  published on loopback (`DB_EXTERNAL_PORT`) for tools such as `psql`.
+  Tests start a separate PostgreSQL process on a random port.
 
 ## 3. Entities
 
@@ -185,8 +184,8 @@ A user's application to a job posting.
   | `23514` | check violation | 400 |
   | `22P02` | invalid input syntax | 400 |
 
-- **Malformed ids** are rejected in the model before any query runs, so
-  `/api/users/abc` is a clean `404` instead of a database error.
+- **Malformed IDs** return 400. An otherwise valid UUID with no matching
+  record returns 404 for an authorized request.
 
 ### 4.1 Referential integrity and cascades (week 6)
 
@@ -197,9 +196,9 @@ users ──(ON DELETE CASCADE)──► job_postings ──(ON DELETE CASCADE)�
 
 | When this is deleted | These are deleted too | Why |
 | --- | --- | --- |
-| a user | the jobs they posted, the applications they sent, and every application to their jobs | a posting or application without its owner has no meaning; no orphan rows remain |
+| a user | the jobs they posted, the applications they sent, and every application to their jobs | dependent records require a valid account |
 | a job posting | its applications | applications only exist for a job |
-| an application | nothing | withdrawing an application touches nothing else |
+| an application | nothing | withdrawal keeps the row and changes its status |
 
 The API never has to clean up by hand. One `DELETE` lets PostgreSQL remove
 the dependent rows in the same transaction.
@@ -252,12 +251,12 @@ tables grow, a `pg_trgm` GIN index is the next step.
 | users ↔ job postings | many-to-many | `applications` (join entity with `status`, `cover_letter`) | `GET/POST /api/jobs/:id/applications`, `GET /api/users/:id/applications` |
 
 In nested routes the parent id always comes from the URL. For example,
-`POST /api/users/:id/jobs` uses `:id` as the poster and ignores any `userId`
-in the body, so a client cannot post a job in someone else's name by editing
-the payload.
+`POST /api/users/:id/jobs` uses the path as the publisher. Conflicting body
+identifiers return 400. Publishing without permission returns 403.
 
 ```mermaid
 erDiagram
+    USERS ||--o{ ACCOUNT_LINKS : "receives"
     USERS |o--o{ ANNOUNCEMENTS : "publishes"
     USERS ||--o{ JOB_POSTINGS : "posts"
     USERS ||--o{ APPLICATIONS : "sends"
@@ -273,10 +272,21 @@ erDiagram
         varchar company
         varchar job_title
         text bio
+        text password_hash
+        boolean email_verified
+        integer session_version
         varchar avatar_url
         smallint graduation_year
         timestamptz created_at
         timestamptz updated_at
+    }
+    ACCOUNT_LINKS {
+        text digest PK
+        uuid user_id FK
+        text purpose
+        varchar email
+        timestamptz expires_at
+        timestamptz consumed_at
     }
     JOB_POSTINGS {
         uuid id PK
@@ -389,6 +399,6 @@ controller ──► service ──► model ──► pg Pool ──► Postgre
   summaries. The pages can show names without extra requests.
 - The tests run against a new disposable database per run. They migrate
   it, then truncate (`TRUNCATE users, announcements CASCADE`, which also
-  empties the dependent tables) and re-seed it before each test.
+  empties the dependent tables) and reload examples for fixtures that need them.
 
 ← Back to the [README](README.md)

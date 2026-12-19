@@ -20,6 +20,7 @@ after(db.close);
 async function launch(options = {}) {
   const server = await start({ settings, ...options });
   allow(server);
+  require('./helpers/routes').record(server);
   return server;
 }
 

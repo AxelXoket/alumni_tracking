@@ -61,6 +61,7 @@ async function main() {
       ...(args.length ? args : ['tests/**/*.test.js']),
     ], { env, stdio: 'inherit', windowsHide: true });
     const [code] = await once(child, 'exit');
+    if (code === 0 && !args.length) require('./helpers/routes').report(runDir);
     process.exitCode = code ?? 1;
   } finally {
     ports.delete(target.port);

@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "test": "node tests/run.js",
+    "test:gate": "node --require ./tests/helpers/network.js --test tests/gate.test.js",
     "test:browser": "node tests/run.js tests/browser.js",
     "first-admin": "node src/db/first-admin.js",
     "migrate": "node src/db/migrate.js",

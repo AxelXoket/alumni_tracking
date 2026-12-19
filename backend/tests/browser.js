@@ -53,12 +53,19 @@ async function openPage(width, javaScriptEnabled = true, token = require('./help
 
 for (const width of [360, 768, 1440]) {
   it('fits all pages and restores keyboard focus at ' + width, async () => {
+    await prepareDatabase();
     const page = await openPage(width);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     for (const [index, path] of entries.entries()) {
       const response = await page.goto(origin + path);
       assert.equal(response.status(), 200, path);
+      if (path === '/announcements') {
+        const offsets = await page.locator('.notice__foot').evaluateAll((rows) =>
+          rows.map((row) => row.querySelector('button').getBoundingClientRect().left - row.getBoundingClientRect().left));
+        assert.ok(offsets.length >= 3);
+        assert.ok(offsets.every((offset) => Math.abs(offset) < 1), 'Notice action positions ' + offsets);
+      }
       if (output) await page.screenshot({ path: join(output, width + '-' + index + '.png'), fullPage: true });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.equal(overflow, 0, path + ' overflows by ' + overflow);

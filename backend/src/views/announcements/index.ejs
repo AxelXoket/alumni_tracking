@@ -1,7 +1,6 @@
 <%- include('../partials/header') %>
 <%
   const label = (value) => value[0].toUpperCase() + value.slice(1);
-  const formatDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   const excerpt = (text) => (text.length > 180 ? `${text.slice(0, 177).trimEnd()}…` : text);
 %>
 <section class="page-head">
