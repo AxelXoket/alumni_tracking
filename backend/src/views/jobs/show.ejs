@@ -25,29 +25,26 @@
     <div class="profile__actions">
       <a class="btn" href="/jobs">Back to jobs</a>
       <a class="btn" href="/api/jobs/<%= job.id %>" target="_blank" rel="noopener">View JSON</a>
-      <a class="btn" href="/jobs/<%= job.id %>/edit">Edit</a>
+      <% if (can.manage(job.userId)) { %><a class="btn" href="/jobs/<%= job.id %>/edit">Edit</a>
       <a class="btn" href="/jobs/<%= job.id %>/applications">Review applications</a>
       <form method="post" action="/jobs/<%= job.id %>/delete" class="inline-form" data-confirm="Delete this job posting and all of its applications?">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button type="submit" class="btn btn--danger">Delete</button>
-      </form>
+      </form><% } %>
     </div>
   </article>
 
   <aside class="card">
     <h2 class="card__title">Apply for this job</h2>
     <% if (candidates.length === 0) { %>
-      <p class="muted">Everyone who could apply has already applied.</p>
+      <p class="muted"><% if (!account) { %><a href="/login?next=/jobs/<%= job.id %>">Log in to apply</a><% } else { %><%= applied ? 'Application received.' : 'This opening is unavailable for your account.' %><% } %></p>
     <% } else { %>
     <form method="post" action="/jobs/<%= job.id %>/apply" data-endpoint="/api/jobs/<%= job.id %>/applications"
           data-method="POST" data-success="applied" data-redirect="/jobs/<%= job.id %>" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <p class="form-error" role="alert" <%= problem ? '' : 'hidden' %>><%= problem || '' %></p>
       <label class="field"><span>Candidate *</span>
-        <select class="input" name="userId" required>
-          <option value="">Choose a user…</option>
-          <% candidates.forEach((user) => { %><option value="<%= user.id %>" <%= draft.userId === user.id ? 'selected' : '' %>><%= user.name %> (<%= user.role %>)</option><% }) %>
-        </select>
+        <input type="hidden" name="userId" value="<%= account.id %>"><strong><%= account.name %></strong>
       </label>
       <label class="field"><span>Cover letter</span>
         <textarea class="input" name="coverLetter" maxlength="2000"><%= draft.coverLetter || '' %></textarea>
@@ -59,7 +56,7 @@
   </aside>
 </div>
 
-<section class="card">
+<% if (can.manage(job.userId)) { %><section class="card">
   <h2 class="card__title">Applications (<%= applications.length %>)</h2>
   <% if (applications.length === 0) { %>
     <p class="muted">No applications yet.</p>
@@ -80,5 +77,5 @@
     </table>
   </div>
   <% } %>
-</section>
+</section><% } %>
 <%- include('../partials/footer') %>

@@ -43,7 +43,7 @@ function toUser(row) {
 const isUuid = (id) => typeof id === 'string' && UUID_PATTERN.test(id);
 
 class UserModel {
-  async findAll({ role, search } = {}) {
+  async findAll({ role, search, privateSearch = true } = {}) {
     const where = [];
     const params = [];
     if (role) {
@@ -52,7 +52,8 @@ class UserModel {
     }
     if (search) {
       params.push(likePattern(search));
-      where.push(`(name ILIKE $${params.length} OR email ILIKE $${params.length} OR department ILIKE $${params.length})`);
+      const columns = privateSearch ? ['name', 'department', 'email'] : ['name', 'department'];
+      where.push('(' + columns.map((field) => `${field} ILIKE $${params.length}`).join(' OR ') + ')');
     }
     const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const { rows } = await db.getPool().query(`SELECT ${COLUMNS} FROM users ${filter} ORDER BY name`, params);

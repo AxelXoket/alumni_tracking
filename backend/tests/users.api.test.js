@@ -112,7 +112,7 @@ describe('PUT /api/users/:id', () => {
   it('replaces the user', async () => {
     const res = await request(app)
       .put(`/api/users/${SEEDED_ID}`)
-      .send(newUser({ email: 'elif.new@alumni.example.edu' }))
+      .send(newUser({ role: undefined, email: 'elif.new@alumni.example.edu' }))
       .expect(200);
     assert.equal(res.body.id, SEEDED_ID);
     assert.equal(res.body.name, 'Zeynep Arslan');
@@ -130,8 +130,10 @@ describe('PUT /api/users/:id', () => {
 
 describe('PATCH /api/users/:id', () => {
   it('updates only the given fields', async () => {
-    const res = await request(app).patch(`/api/users/${SEEDED_ID}`).send({ role: 'faculty' }).expect(200);
-    assert.equal(res.body.role, 'faculty');
+    await request(app).patch(`/api/users/${SEEDED_ID}`).send({ role: 'faculty' }).expect(403);
+    const res = await request(app).patch(`/api/users/${SEEDED_ID}`).send({ department: 'Arts' }).expect(200);
+    assert.equal(res.body.department, 'Arts');
+    assert.equal(res.body.role, 'alumni');
     assert.equal(res.body.name, 'Elif Yılmaz');
   });
 

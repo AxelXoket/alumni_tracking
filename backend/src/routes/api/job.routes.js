@@ -1,3 +1,4 @@
+const access = require('../../middleware/access');
 const { Router } = require('express');
 const jobs = require('../../controllers/api/job.controller');
 const applications = require('./application.routes');
@@ -13,6 +14,7 @@ async function loadJob(req, res, next, id) {
   if (req.params.posterId && req.params.posterId.toLowerCase() !== job.userId) {
     throw HttpError.notFound('Job posting not found for this user');
   }
+  if (job.status !== 'active' && !access.manages(req.account, job.userId)) throw HttpError.notFound('Job not found');
   res.locals.job = job;
   next();
 }
@@ -20,11 +22,11 @@ async function loadJob(req, res, next, id) {
 router.param('id', loadJob);
 router.param('jobId', loadJob);
 router.get('/', jobs.index);
-router.post('/', jobs.store);
+router.post('/', access.signedIn, access.poster, jobs.store);
 router.get('/:id', jobs.show);
-router.put('/:id', jobs.replace);
-router.patch('/:id', jobs.update);
-router.delete('/:id', jobs.destroy);
+router.put('/:id', access.signedIn, access.job, jobs.replace);
+router.patch('/:id', access.signedIn, access.job, jobs.update);
+router.delete('/:id', access.signedIn, access.job, jobs.destroy);
 router.use('/:jobId/applications', applications);
 
 module.exports = router;

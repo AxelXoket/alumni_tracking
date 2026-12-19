@@ -1,3 +1,4 @@
+const { directoryEntry } = require('../../middleware/access');
 const userService = require('../../services/user.service');
 const { flashFrom, formAction } = require('../../lib/web');
 
@@ -7,11 +8,11 @@ const { flashFrom, formAction } = require('../../lib/web');
  */
 
 async function index(req, res) {
-  const [users, counts] = await Promise.all([userService.listUsers(res.locals.filters), userService.getRoleCounts()]);
+  const [users, counts] = await Promise.all([userService.listUsers(res.locals.filters, req.account), userService.getRoleCounts()]);
   res.render('users/index', {
     title: 'Users',
     active: 'users',
-    users,
+    users: users.map((user) => directoryEntry(user, req.account)),
     counts,
     total: users.length,
     roles: userService.ROLES,
@@ -21,18 +22,19 @@ async function index(req, res) {
 }
 
 async function show(req, res) {
-  const user = await userService.getUser(req.params.id);
+  const user = directoryEntry(await userService.getUser(req.params.id), req.account);
   const [jobs, applications] = await Promise.all([
-    require('../../services/job.service').listJobsOfUser(user.id),
-    require('../../services/application.service').listApplicationsOfUser(user.id),
+    require('../../services/job.service').listJobsOfUser(user.id, req.account),
+    res.locals.can.manage(user.id) ? require('../../services/application.service').listApplicationsOfUser(user.id) : [],
   ]);
-  res.render('users/show', { jobs, applications, title: user.name, active: 'users', user });
+  const impact = res.locals.can.admin ? await userService.deletionImpact(user.id) : 0;
+  res.render('users/show', { impact, jobs, applications, title: user.name, active: 'users', user });
 }
 
 const create = formAction('/users', (req) => userService.createUser(req.body), 'created');
 
 const update = formAction('/users', (req) => userService.replaceUser(req.params.id, req.body), 'updated');
 
-const destroy = formAction('/users', (req) => userService.deleteUser(req.params.id), 'deleted');
+const destroy = formAction('/users', (req) => userService.deleteUser(req.params.id, req.account), 'deleted');
 
 module.exports = { index, show, create, update, destroy };

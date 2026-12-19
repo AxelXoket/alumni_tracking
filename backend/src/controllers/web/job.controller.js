@@ -7,7 +7,7 @@ const { flashFrom, formAction } = require('../../lib/web');
 
 async function index(req, res) {
   if (req.params.userId) await userService.getUser(req.params.userId);
-  const [jobs, users] = await Promise.all([jobService.listJobs({ ...res.locals.filters, status: res.locals.filters.state }, req.params.userId), userService.listUsers()]);
+  const [jobs, users] = await Promise.all([jobService.listJobs({ ...res.locals.filters, status: res.locals.filters.state }, req.params.userId, req.account), res.locals.can.admin ? userService.listUsers() : [req.account].filter(Boolean)]);
   res.render('jobs/index', {
     title: 'Jobs',
     active: 'jobs',
@@ -29,11 +29,11 @@ async function index(req, res) {
 
 async function show(req, res) {
   const job = await jobService.getJob(req.params.id);
-  const [applications, users] = await Promise.all([
-    applicationService.listApplicationsOfJob(job.id),
-    userService.listUsers(),
-  ]);
-  const appliedIds = new Set(applications.map((application) => application.userId));
+  if (job.status !== 'active' && !res.locals.can.manage(job.userId)) {
+    throw require('../../lib/http-error').notFound('Job not found');
+  }
+  const applications = res.locals.can.manage(job.userId) ? await applicationService.listApplicationsOfJob(job.id) : [];
+  const applied = req.account && await require('../../models/application.model').applicationModel.findByPair(req.account.id, job.id);
   res.render('jobs/show', {
     title: job.title,
     active: 'jobs',
@@ -41,8 +41,8 @@ async function show(req, res) {
     draft: req.body || {},
     problem: res.locals.problem,
     applications,
-    // people who can still apply: not the poster and not already applied
-    candidates: users.filter((user) => user.id !== job.userId && !appliedIds.has(user.id)),
+    candidates: res.locals.can.apply(job) && !applied ? [req.account] : [],
+    applied,
     flash: flashFrom(req.query),
     scripts: ['/js/app.js'],
   });
@@ -54,7 +54,7 @@ const destroy = formAction('/jobs', (req) => jobService.deleteJob(req.params.id)
 
 const apply = formAction(
   (req) => `/jobs/${encodeURIComponent(req.params.id)}`,
-  (req) => applicationService.apply(req.params.id, req.body),
+  (req) => applicationService.createApplication(req.body, { jobPostingId: req.params.id }),
   'applied',
   show,
 );

@@ -7,15 +7,15 @@ const { flashFrom, formAction } = require('../../lib/web');
 
 async function index(req, res) {
   const { userId, jobId } = req.params;
-  if (userId) await userService.getUser(userId);
-  if (jobId) await jobService.getJob(jobId);
+  const { allow } = require('../../middleware/access');
+  if (userId) allow(res.locals.can.manage((await userService.getUser(userId)).id));
+  if (jobId) allow(res.locals.can.manage((await jobService.getJob(jobId)).userId));
   const { stage, search } = res.locals.filters;
-  const [applications, counts, jobs, users] = await Promise.all([
-    applicationService.listApplications(stage ? { status: stage } : {}, { userId, jobPostingId: jobId }),
-    applicationService.getStatusCounts(),
-    jobService.listJobs(),
-    userService.listUsers(),
-  ]);
+  const applications = await applicationService.listApplications(stage ? { status: stage } : {},
+    { userId, jobPostingId: jobId }, req.account);
+  const counts = Object.fromEntries(applicationService.STATUSES.map((status) =>
+    [status, applications.filter((item) => item.status === status).length]));
+  const jobs = await jobService.listJobs();
   res.render('applications/index', {
     title: 'Applications',
     active: 'applications',
@@ -24,7 +24,7 @@ async function index(req, res) {
         value.toLowerCase().includes(search.toLowerCase()))) : applications,
     counts,
     jobs,
-    users,
+    users: [req.account],
     statuses: applicationService.STATUSES,
     flash: flashFrom(req.query),
     scripts: ['/js/app.js'],

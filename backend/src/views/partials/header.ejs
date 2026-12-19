@@ -26,7 +26,7 @@
         ]; %>
         <% if (account) links.push({ key: 'logout', href: '/logout', label: 'Log out' });
            else links.push({ key: 'login', href: '/login', label: 'Log in' }, { key: 'register', href: '/register', label: 'Register' }); %>
-        <% links.forEach((link) => { %>
+        <% links.filter((link) => account || !['users', 'applications'].includes(link.key)).forEach((link) => { %>
           <a href="<%= link.href %>" <% if (typeof active !== 'undefined' && active === link.key) { %>aria-current="page"<% } %> class="nav__link<%= typeof active !== 'undefined' && active === link.key ? ' is-active' : '' %>"><%= link.label %></a>
         <% }) %>
       </nav>

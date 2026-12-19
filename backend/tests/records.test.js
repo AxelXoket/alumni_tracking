@@ -1,6 +1,7 @@
+const { asUser } = require('./helpers/member');
 const { it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const { member: request } = require('./helpers/member');
 const { prepareDatabase, closeDatabase } = require('./helpers/database');
 const testServer = require('./helpers/server');
 const notices = require('../src/services/announcement.service');
@@ -101,7 +102,8 @@ it('accepts one concurrent application and rejects candidate decisions', async (
   const user = await userModel.create({ name: 'Applicant', email: 'apply@example.org' });
   const data = { userId: user.id, jobPostingId: job.id, status: 'Pending',
     resumeUrl: 'https://example.org/cv', coverNote: 'Hello' };
-  const submit = (changes) => request(app).post('/api/applications').send({ ...data, ...changes });
+  const submitter = await asUser(app, user.id);
+  const submit = (changes) => submitter.post('/api/applications').send({ ...data, ...changes });
   for (const invalid of [{ status: 'accepted' }, { status: 'rejected' }, { coverLetter: 'Other' },
     { resumeUrl: 'javascript:void(0)' }, { resumeUrl: 'https://pass@example.org' }]) await submit(invalid).expect(400);
   const pair = await Promise.all([submit(), submit()]);
@@ -112,7 +114,7 @@ it('accepts one concurrent application and rejects candidate decisions', async (
   assert.equal(item.resumeUrl, data.resumeUrl);
   assert.equal(item.appliedAt, item.createdAt);
   for (const [status, expected] of [['Reviewed', 'reviewing'], ['withdrawn', 'withdrawn']]) {
-    const res = await request(app).patch('/api/applications/' + item.id).send({ status }).expect(200);
+    const res = await (status === 'withdrawn' ? submitter : request(app)).patch('/api/applications/' + item.id).send({ status }).expect(200);
     assert.equal(res.body.status, expected);
   }
 });

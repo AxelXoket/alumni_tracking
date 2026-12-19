@@ -43,6 +43,7 @@
         form.dataset.defaultSuccess = form.dataset.success;
       }
       form.reset();
+      if (form.elements.role) form.elements.role.disabled = isEdit;
       hideError(form);
       form.setAttribute('action', opener.dataset.action || form.dataset.defaultAction);
       form.dataset.endpoint = opener.dataset.endpoint || form.dataset.defaultEndpoint;

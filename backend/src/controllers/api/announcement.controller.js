@@ -12,7 +12,7 @@ async function show(req, res) {
 }
 
 async function store(req, res) {
-  reply.created(res, await announcementService.createAnnouncement(req.body));
+  reply.created(res, await announcementService.createAnnouncement(req.body, req.account.id));
 }
 
 async function replace(req, res) {

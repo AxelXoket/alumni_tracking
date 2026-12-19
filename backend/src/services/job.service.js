@@ -46,10 +46,11 @@ function parseFilters(input) {
   return filters;
 }
 
-async function listJobs(query, posterId) {
+async function listJobs(query, posterId, account) {
   const filters = parseFilters(query);
   if (posterId && filters.userId && filters.userId !== posterId.toLowerCase()) return [];
   if (posterId) filters.userId = posterId;
+  if (account?.role !== 'admin') filters.visibleTo = account?.id || null;
   return jobPostingModel.findAll(filters);
 }
 
@@ -60,9 +61,9 @@ async function getJob(id, options) {
 }
 
 /** Jobs posted by one user (GET /api/users/:id/jobs). 404 if the user does not exist. */
-async function listJobsOfUser(userId) {
+async function listJobsOfUser(userId, account) {
   await requireUser(userId);
-  return jobPostingModel.findByUserId(userId);
+  return listJobs({}, userId, account);
 }
 
 /**

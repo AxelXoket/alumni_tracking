@@ -4,7 +4,7 @@ const reply = require('../../lib/reply');
 /** API controller for job postings, including the nested routes. */
 
 async function index(req, res) {
-  reply.list(res, await jobService.listJobs(req.query, req.params.posterId));
+  reply.list(res, await jobService.listJobs(req.query, req.params.posterId, req.account));
 }
 
 async function show(req, res) {

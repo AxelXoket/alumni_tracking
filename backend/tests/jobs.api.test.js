@@ -52,12 +52,11 @@ describe('POST /api/users/:id/jobs (nested, one-to-many)', () => {
     assert.equal(res.body.workMode, 'remote');
   });
 
-  it('ignores a userId sent in the body: the poster comes from the URL only', async () => {
-    const res = await request(app)
-      .post(`/api/users/${ELIF}/jobs`)
-      .send(jobPayload({ userId: MERT, user_id: MERT }))
-      .expect(201);
-    assert.equal(res.body.userId, ELIF);
+  it('rejects a conflicting poster without inserting a job', async () => {
+    const before = (await request(app).get('/api/jobs')).body;
+    await request(app).post(`/api/users/${ELIF}/jobs`)
+      .send(jobPayload({ userId: MERT, user_id: MERT })).expect(400);
+    assert.deepEqual((await request(app).get('/api/jobs')).body, before);
   });
 
   it('returns 404 when the user does not exist', async () => {
@@ -96,8 +95,9 @@ describe('/api/jobs', () => {
     await request(app).get('/api/jobs?workMode=space').expect(400);
   });
 
-  it('POST requires the poster as userId in the body', async () => {
-    await request(app).post('/api/jobs').send(jobPayload()).expect(400);
+  it('POST uses the session by default and checks a supplied poster', async () => {
+    const created = await request(app).post('/api/jobs').send(jobPayload()).expect(201);
+    assert.equal(created.body.userId, (await request(app).get('/api/auth/me')).body.id);
     await request(app).post('/api/jobs').send(jobPayload({ userId: MISSING_ID })).expect(404);
     const res = await request(app).post('/api/jobs').send(jobPayload({ userId: MERT })).expect(201);
     assert.equal(res.body.userId, MERT);

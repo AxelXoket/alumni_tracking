@@ -18,7 +18,7 @@ function fields(area, editing, users = [], positions = []) {
   switch (area) {
     case 'users': return [
       ['name', 'Full name', 'text', true, 120], ['email', 'Email', 'email', true, 255],
-      ['role', 'Role', people.ROLES], ['department', 'Department', 'text', false, 150],
+      ...editing ? [] : [['role', 'Role', people.ROLES]], ['department', 'Department', 'text', false, 150],
       ['company', 'Company', 'text', false, 150], ['jobTitle', 'Job title', 'text', false, 150],
       ['bio', 'Biography', 'textarea', false, 2000], ['isAlumni', 'Graduate', [['true','Yes'],['false','No']]],
       ['graduationYear', 'Graduation year', 'number'],
@@ -38,7 +38,7 @@ function fields(area, editing, users = [], positions = []) {
       ['description', 'Description', 'textarea', false, 5000], ['requirements', 'Requirements', 'textarea', false, 5000],
     ];
     case 'applications': return [
-      ...editing ? [] : [userSelect, ['jobPostingId', 'Job', positions.map((job) => [job.id, job.title + ' / ' + job.company]), true]],
+      ...editing ? [] : [['jobPostingId', 'Job', positions.map((job) => [job.id, job.title + ' / ' + job.company]), true]],
       ['coverLetter', 'Cover letter', 'textarea', false, 2000], ['resumeUrl', 'Resume URL', 'url', false, 500],
     ];
   }
@@ -56,6 +56,7 @@ function editor(area) {
     if (req.method === 'POST') {
       try {
         if (id) await edit(id, req.body);
+        else if (area === 'announcements') await create(req.body, req.account.id);
         else await create(req.body);
         return res.redirect(303, '/' + area + '?status=' + (id ? 'updated' : 'created'));
       } catch (error) {
@@ -65,7 +66,7 @@ function editor(area) {
         values = { ...values, ...req.body };
       }
     }
-    const users = !id && ['jobs', 'applications'].includes(area) ? await people.listUsers() : [];
+    const users = !id && area === 'jobs' ? res.locals.can.admin ? await people.listUsers() : [req.account] : [];
     const positions = !id && area === 'applications' ? await jobs.listJobs() : [];
     res.render('editor', {
       title: (id ? 'Edit ' : 'New ') + noun, active: area, problem, values,

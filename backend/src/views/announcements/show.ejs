@@ -14,11 +14,11 @@
   <div class="profile__actions">
     <a class="btn" href="/announcements">Back to board</a>
     <a class="btn" href="/api/announcements/<%= announcement.id %>" target="_blank" rel="noopener">View JSON</a>
-    <a class="btn" href="/announcements/<%= announcement.id %>/edit">Edit</a>
+    <% if (can.notice(announcement)) { %><a class="btn" href="/announcements/<%= announcement.id %>/edit">Edit</a>
     <form method="post" action="/announcements/<%= announcement.id %>/delete" class="inline-form" data-confirm="Delete this announcement? This cannot be undone.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button type="submit" class="btn btn--danger">Delete</button>
-    </form>
+    </form><% } %>
   </div>
 </article>
 <%- include('../partials/footer') %>

@@ -7,7 +7,7 @@ function scope(req) {
 }
 
 async function index(req, res) {
-  reply.list(res, await service.listApplications(req.query, scope(req)));
+  reply.list(res, await service.listApplications(req.query, scope(req), req.account));
 }
 
 function show(req, res) {
@@ -19,11 +19,11 @@ async function store(req, res) {
 }
 
 async function replace(req, res) {
-  reply.ok(res, await service.editApplication(req.params.id, req.body, false));
+  reply.ok(res, await service.editApplication(req.params.id, req.body, false, req.account));
 }
 
 async function update(req, res) {
-  reply.ok(res, await service.editApplication(req.params.id, req.body, true));
+  reply.ok(res, await service.editApplication(req.params.id, req.body, true, req.account));
 }
 
 async function destroy(req, res) {

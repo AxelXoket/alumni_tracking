@@ -72,6 +72,9 @@ class JobPostingModel {
       const column = key === 'userId' ? 'user_id' : FIELD_COLUMNS[key];
       where.push(`j.${column} = $${params.push(filters[key])}`);
     }
+    if (filters.visibleTo !== undefined) {
+      where.push(filters.visibleTo ? `(j.status='active' OR j.user_id=$${params.push(filters.visibleTo)})` : "j.status='active'");
+    }
     if (company) where.push(`j.company ILIKE $${params.push(likePattern(company))}`);
     if (city) where.push(`COALESCE(j.city, j.location) ILIKE $${params.push(likePattern(city))}`);
     if (search) {

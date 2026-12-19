@@ -141,6 +141,14 @@ Existing records have no default password. A one-time link sets the first passwo
 
 Passwords use Argon2id. Sessions last eight hours. Production requires an HTTPS `APP_URL` and a private `JWT_SECRET` with at least 32 random bytes. Development creates a temporary secret if absent. Restarting then ends existing sessions.
 
+## Access rules
+
+Everyone can read public notices and active jobs. The directory requires a session and hides other members' email addresses. Students, graduates and faculty can post jobs and manage their own postings. Faculty can publish announcements and edit only those tied to their account. Administrators manage all notices, including older ones without an account.
+
+Only the applicant can change a cover letter or resume URL and withdraw a pending, reviewing or interview application. Withdrawal retains the record. The job publisher or an administrator can review it. Nobody can decide their own outcome. Applications close after the deadline in Europe/Istanbul and are unavailable for draft or closed jobs.
+
+Administrators manage accounts and permanent application deletion. A separate role operation protects the last active administrator. An administrator cannot delete their own account. Signed-out API calls return 401 for private operations. Web pages redirect to login. Insufficient rights return 403 and mismatched parent records return 404.
+
 ## API Endpoints
 
 Responses are plain JSON. Lists are arrays, and their size is also in the `X-Total-Count` header. Single resources are objects. Errors share one shape:
@@ -197,9 +205,9 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 | Endpoint | Description | Errors |
 |:---|:---|:---|
 | `GET /api/users/:id/jobs` | Jobs posted by the user | 404 |
-| `POST /api/users/:id/jobs` | Post a job as this user - the poster comes **only from the URL** | 400, 404 |
+| `POST /api/users/:id/jobs` | Publish under the account in the URL after checking its identity | 400, 404 |
 | `GET /api/jobs` | List, newest first (`?userId=`, `?workMode=`, `?search=`) | 400 |
-| `POST /api/jobs` | Create with the poster as `userId` in the body | 400, 404 |
+| `POST /api/jobs` | Use the session account. Administrators may select another publisher | 400, 404 |
 | `GET` · `PUT` · `PATCH` · `DELETE /api/jobs/:id` | Read, replace, update, delete (cascades to applications) | 400, 404 |
 
 ### Applications (many-to-many)
@@ -207,10 +215,10 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 | Endpoint | Description | Errors |
 |:---|:---|:---|
 | `GET /api/jobs/:id/applications` | Applications received by the job | 404 |
-| `POST /api/jobs/:id/applications` | Apply: `userId`, optional `status`, `coverLetter` | 400, 404, **409** |
+| `POST /api/jobs/:id/applications` | Apply with the current account, optional `coverLetter` and `resumeUrl` | 400, 404, **409** |
 | `GET /api/users/:id/applications` | Applications sent by the user | 404 |
 | `GET /api/applications` | Combine `userId`, `jobPostingId` and `status` filters | 400 |
-| `POST /api/applications` | Apply with `userId` and `jobPostingId` in the body | 400, 404, **409** |
+| `POST /api/applications` | Apply as the current account with `jobPostingId` in the body | 400, 404, **409** |
 | `GET /api/applications/:id` | Get one application | 404 |
 | `PUT` · `PATCH /api/applications/:id` | Replace or edit the cover letter, HTTPS resume URL and status, including `withdrawn` | 400, 404 |
 | `DELETE /api/applications/:id` | Delete the application | 404 |
@@ -313,7 +321,8 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `relations.test.js` | 4 | Parent checks, query intersections, content negotiation and OpenAPI |
 | `pages.test.js` | 4 | Counts, editors, linked views and server filters |
 | `auth.test.js` | 6 | Registration, activation, sessions, form protection and first administrator |
-| **Total** | **157** | |
+| `access.test.js` | 6 | Roles, private records, publication rights, withdrawal and concurrent administrator changes |
+| **Total** | **163** | |
 
 Browser checks run separately. See [brand.md](brand.md) for the project identity and [DESIGN.md](DESIGN.md) for layout and interactions.
 

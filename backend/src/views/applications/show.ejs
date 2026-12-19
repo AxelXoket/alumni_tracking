@@ -9,24 +9,24 @@
   <p class="article__body"><%= application.coverLetter || 'No cover letter provided.' %></p>
   <% if (application.resumeUrl) { %><a rel="noreferrer" href="<%= application.resumeUrl %>">View resume</a><% } %>
   <div class="profile__actions">
-    <a class="btn" href="/applications/<%= application.id %>/edit">Edit application</a>
-    <form method="post" action="/applications/<%= application.id %>/status">
+    <% if (account.id === application.userId) { %><a class="btn" href="/applications/<%= application.id %>/edit">Edit application</a><% } %>
+    <% if (can.withdraw(application)) { %><form method="post" action="/applications/<%= application.id %>/status">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button class="btn" name="status" value="withdrawn">Withdraw</button>
-    </form>
-    <form method="post" action="/applications/<%= application.id %>/delete">
+    </form><% } %>
+    <% if (can.admin) { %><form method="post" action="/applications/<%= application.id %>/delete">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button class="btn btn--danger">Delete</button>
-    </form>
+    </form><% } %>
   </div>
-  <form method="post" action="/applications/<%= application.id %>/status">
+  <% if (can.review(application) && application.status !== 'withdrawn') { %><form method="post" action="/applications/<%= application.id %>/status">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label class="field">Review decision
       <select class="input" name="status">
-        <% for (const status of statuses) { %><option <%= status === application.status ? 'selected' : '' %>><%= status %></option><% } %>
+        <% for (const status of statuses.filter((s) => s !== 'withdrawn')) { %><option <%= status === application.status ? 'selected' : '' %>><%= status %></option><% } %>
       </select>
     </label>
     <button class="btn btn--primary">Save decision</button>
-  </form>
+  </form><% } %>
 </section>
 <%- include('../partials/footer') %>

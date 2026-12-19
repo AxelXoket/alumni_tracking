@@ -11,9 +11,9 @@
     <p class="muted">Find work or share an opening with the community.</p>
   </div>
   <div class="page-head__actions">
-    <a class="btn" href="/applications">Applications</a>
+    <% if (account) { %><a class="btn" href="/applications">Applications</a><% } %>
     <a class="btn" href="/api/jobs" target="_blank" rel="noopener">JSON API</a>
-    <a href="/jobs/new" class="btn btn--primary" data-open="job-form-dialog" data-mode="create">+ Post a job</a>
+    <% if (account) { %><a href="/jobs/new" class="btn btn--primary" data-open="job-form-dialog" data-mode="create">+ Post a job</a><% } %>
   </div>
 </section>
 
@@ -75,12 +75,12 @@
       <footer class="notice__foot">
         <a class="btn btn--sm btn--ghost" href="/jobs/<%= job.id %>">Details</a>
         <span class="actions">
-          <button type="button" class="btn btn--sm btn--primary" data-open="apply-dialog"
+          <% if (can.apply(job)) { %><button type="button" class="btn btn--sm btn--primary" data-open="apply-dialog"
             data-record="<%= JSON.stringify({ name: job.title, company: job.company }) %>"
-            data-endpoint="/api/jobs/<%= job.id %>/applications" data-action="/jobs/<%= job.id %>/apply">Apply</button>
-          <button type="button" class="btn btn--sm btn--danger-ghost" data-open="delete-dialog"
+            data-endpoint="/api/jobs/<%= job.id %>/applications" data-action="/jobs/<%= job.id %>/apply">Apply</button><% } %>
+          <% if (can.manage(job.userId)) { %><button type="button" class="btn btn--sm btn--danger-ghost" data-open="delete-dialog"
             data-record="<%= JSON.stringify({ name: job.title }) %>"
-            data-endpoint="/api/jobs/<%= job.id %>" data-action="/jobs/<%= job.id %>/delete">Delete</button>
+            data-endpoint="/api/jobs/<%= job.id %>" data-action="/jobs/<%= job.id %>/delete">Delete</button><% } %>
         </span>
       </footer>
     </article>
@@ -89,7 +89,7 @@
   <p class="empty" data-empty-for="#job-list" <%= jobs.length ? 'hidden' : '' %>><%= Object.keys(filters).length ? 'No job postings match your filters.' : 'No jobs yet.' %></p>
 </section>
 
-<dialog id="job-form-dialog" class="dialog" aria-labelledby="job-form-title">
+<% if (account) { %><dialog id="job-form-dialog" class="dialog" aria-labelledby="job-form-title">
   <form method="post" action="/jobs" data-endpoint="/api/jobs" data-method="POST" data-success="created" class="dialog__body">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
@@ -114,12 +114,8 @@
     </header>
     <p class="muted"><strong data-field="name"></strong> · <span data-field="company"></span></p>
     <p class="form-error" role="alert" hidden></p>
-    <label class="field"><span>Candidate *</span>
-      <select class="input" name="userId" required>
-        <option value="">Choose a user…</option>
-        <% users.forEach((user) => { %><option value="<%= user.id %>"><%= user.name %> (<%= user.role %>)</option><% }) %>
-      </select>
-    </label>
+    <p>Applying as <%= account.name %></p>
+    <label class="field">Resume URL<input type="url" name="resumeUrl" maxlength="500" class="input"></label>
     <label class="field"><span>Cover letter</span>
       <textarea class="input" name="coverLetter" maxlength="2000" placeholder="A few lines about why you are a good fit (optional)"></textarea>
     </label>
@@ -130,5 +126,5 @@
   </form>
 </dialog>
 
-<%- include('../partials/delete-dialog', { entity: 'job posting' }) %>
+<%- include('../partials/delete-dialog', { entity: 'job posting' }) %><% } %>
 <%- include('../partials/footer') %>

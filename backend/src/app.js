@@ -39,6 +39,7 @@ function createApp({ logs, production = config.isProduction } = {}) {
   app.locals.csrf = '';
   app.use(require('cookie-parser')());
   app.use(require('./middleware/session').identify);
+  app.use(require('./middleware/access').setAccount);
   app.use(require('./routes/auth'));
 
   app.get(['/404', '/404.html'], (req, res) => {

@@ -154,7 +154,10 @@ function relatedPaths(base, source, createSchema) {
       parameters: params(base), get: nested(collection.get),
       post: { ...nested(collection.post), requestBody: { required: true, ...json(ref(createSchema)) } },
     },
-    [childPath]: { ...detail, parameters: params(childPath) },
+    [childPath]: {
+      parameters: params(childPath), get: nested(detail.get), put: nested(detail.put),
+      patch: nested(detail.patch), delete: nested(detail.delete),
+    },
   };
 }
 
@@ -329,7 +332,7 @@ const document = {
       JobInput: { type: 'object', required: ['title', 'company'], properties: jobFields },
       JobCreateInput: {
         type: 'object',
-        required: ['userId', 'title', 'company'],
+        required: ['title', 'company'],
         properties: { userId: { type: 'string', format: 'uuid', description: 'Poster' }, ...jobFields },
       },
       JobPatch: { type: 'object', properties: jobFields, minProperties: 1 },
@@ -362,10 +365,10 @@ const document = {
 
 const { paths, components } = document;
 for (const [schema, required] of Object.entries({
-  ApplicationInput: ['jobPostingId', 'userId'], ApplyInput: ['userId'], CandidateInput: ['jobPostingId'],
+  ApplicationInput: ['jobPostingId'], ApplyInput: [], CandidateInput: ['jobPostingId'],
 })) {
   components.schemas[schema] = {
-    type: 'object', required,
+    type: 'object', ...(required.length ? { required } : {}),
     properties: {
       ...Object.fromEntries(required.map((key) => [key, { type: 'string', format: 'uuid' }])),
       ...applicationFields, status: { type: 'string', enum: ['applied'] },
@@ -416,5 +419,14 @@ for (const name of ['login', 'register', 'activate', 'logout', 'me']) {
       400: errorResponse('Invalid input'), 401: errorResponse('Invalid session or credentials'), 409: errorResponse('Duplicate email'),
     },
   } };
+}
+for (const [path, operations] of Object.entries(paths)) {
+  if (!/^\/api\/(users|jobs|announcements|applications)\b/.test(path)) continue;
+  for (const [method, op] of Object.entries(operations)) {
+    if (!op.responses || (method === 'get' && /^\/api\/(jobs|announcements)(\/\{id\})?$/.test(path))) continue;
+    op.security = signed;
+    op.responses[401] = errorResponse('Sign in first');
+    op.responses[403] = errorResponse('Access denied');
+  }
 }
 module.exports = document;

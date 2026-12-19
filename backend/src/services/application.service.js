@@ -39,7 +39,7 @@ function requiredId(value, field) {
   return value;
 }
 
-async function listApplications(query, scope = {}) {
+async function listApplications(query, scope = {}, account) {
   const filters = applicationData(query);
   const keys = ['userId', 'jobPostingId'];
   for (const key of keys) if (key in filters) assertUuid(filters[key], key);
@@ -49,7 +49,8 @@ async function listApplications(query, scope = {}) {
     if (parent && filters[key] && parent !== filters[key]) return [];
     if (parent) filters[key] = parent;
   }
-  return applicationModel.findAll(filters);
+  return applicationModel.findAll({ status: filters.status, userId: filters.userId, jobPostingId: filters.jobPostingId,
+    visibleTo: account && account.role !== 'admin' ? account.id : null });
 }
 
 async function getApplication(id) {
@@ -82,7 +83,9 @@ async function apply(jobId, body = {}) {
   if (await applicationModel.findByPair(userId, jobId)) throw HttpError.alreadyApplied();
 
   try {
-    return await applicationModel.create({ ...data, userId, jobPostingId: jobId });
+    const saved = await applicationModel.create({ ...data, userId, jobPostingId: jobId });
+    if (!saved) throw HttpError.conflict('This opening cannot accept your application');
+    return saved;
   } catch (err) {
     // two identical requests at the same time: the UNIQUE constraint decides
     if (err.code === '23505') throw HttpError.alreadyApplied();
@@ -101,14 +104,20 @@ async function createApplication(input, scope = {}) {
   return apply(requiredId(data.jobPostingId, 'jobPostingId'), data);
 }
 
-async function editApplication(id, input, partial = true) {
+async function editApplication(id, input, partial = true, account) {
   const current = await getApplication(id);
   const data = applicationData(input);
   for (const field of ['userId', 'jobPostingId']) {
     if (field in data && data[field] !== current[field]) throw HttpError.badRequest('Cannot change ' + field);
   }
-  const changes = validate(data, EDIT_SCHEMA, { partial });
-  return applicationModel.update(id, changes);
+  const candidate = account && account.id === current.userId;
+  const schema = candidate && !partial ? { coverLetter: EDIT_SCHEMA.coverLetter, resumeUrl: EDIT_SCHEMA.resumeUrl } :
+    account && !candidate ? { status: EDIT_SCHEMA.status } : EDIT_SCHEMA;
+  const changes = validate(data, schema, { partial });
+  if (candidate && !partial && data.status === 'withdrawn') changes.status = 'withdrawn';
+  const result = await applicationModel.update(id, changes);
+  if (!result) throw HttpError.conflict('Application status changed. Refresh and try again.');
+  return result;
 }
 
 async function updateStatus(id, body) {

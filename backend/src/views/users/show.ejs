@@ -11,27 +11,28 @@
     </div>
   </div>
   <dl class="facts">
-    <dt>Email</dt><dd><a href="mailto:<%= user.email %>"><%= user.email %></a></dd>
+    <% if (user.email) { %><dt>Email</dt><dd><a href="mailto:<%= user.email %>"><%= user.email %></a></dd><% } %>
     <dt>Department</dt><dd><%= user.department || '-' %></dd>
     <dt>Graduation year</dt><dd><%= user.graduationYear || '-' %></dd>
-    <dt>Created</dt><dd><%= formatDateTime(user.createdAt) %></dd>
+    <% if (user.createdAt) { %><dt>Created</dt><dd><%= formatDateTime(user.createdAt) %></dd>
     <dt>Last update</dt><dd><%= formatDateTime(user.updatedAt) %></dd>
-    <dt>ID</dt><dd><code><%= user.id %></code></dd>
+    <dt>ID</dt><dd><code><%= user.id %></code></dd><% } %>
   </dl>
   <div class="profile__actions">
-    <a class="btn" href="/users/<%= user.id %>/edit">Edit</a>
+    <% if (can.admin) { %><a class="btn" href="/users/<%= user.id %>/edit">Edit</a><% } %>
     <a class="btn" href="/users">Back to list</a>
     <a class="btn" href="/api/users/<%= user.id %>" target="_blank" rel="noopener">View JSON</a>
+    <% if (can.admin && account.id !== user.id) { %><p id="remove">Deletion removes <%= jobs.length %> postings and <%= impact %> applications.</p>
     <form method="post" action="/users/<%= user.id %>/delete" class="inline-form" data-confirm="Delete <%= user.name %>? This cannot be undone.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button type="submit" class="btn btn--danger">Delete</button>
-    </form>
+    </form><% } %>
   </div>
 </section>
 <section class="grid grid--2">
   <div class="card"><h2><a href="/users/<%= user.id %>/jobs">Job postings (<%= jobs.length %>)</a></h2>
     <% for (const job of jobs) { %><p><a href="/jobs/<%= job.id %>"><%= job.title %></a></p><% } %></div>
-  <div class="card"><h2><a href="/users/<%= user.id %>/applications">Applications (<%= applications.length %>)</a></h2>
-    <% for (const item of applications) { %><p><a href="/applications/<%= item.id %>"><%= item.job.title %></a></p><% } %></div>
+  <% if (can.manage(user.id)) { %><div class="card"><h2><a href="/users/<%= user.id %>/applications">Applications (<%= applications.length %>)</a></h2>
+    <% for (const item of applications) { %><p><a href="/applications/<%= item.id %>"><%= item.job.title %></a></p><% } %></div><% } %>
 </section>
 <%- include('../partials/footer') %>

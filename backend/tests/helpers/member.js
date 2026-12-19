@@ -27,4 +27,14 @@ function member(app, token = adminToken) {
     [method, (path) => request(app)[method](path).auth(token, { type: 'bearer' })]));
 }
 
-module.exports = { enableAdmin, member, getAdminToken: () => adminToken };
+async function tokenFor(id) {
+  const { rows: [account] } = await getPool().query(
+    'UPDATE users SET password_hash=COALESCE(password_hash,$1) WHERE id=$2 RETURNING session_version', [fixtureHash, id]);
+  return auth.signSession(id, account.session_version);
+}
+
+async function asUser(app, id) {
+  return member(app, await tokenFor(id));
+}
+
+module.exports = { tokenFor, asUser, enableAdmin, member, getAdminToken: () => adminToken };

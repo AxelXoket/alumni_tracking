@@ -1,3 +1,4 @@
+const access = require('../../middleware/access');
 const { Router } = require('express');
 const applications = require('../../controllers/api/application.controller');
 const { assertUuid } = require('../../lib/validate');
@@ -6,6 +7,7 @@ const HttpError = require('../../lib/http-error');
 
 const router = Router({ mergeParams: true });
 
+router.use(access.signedIn);
 router.param('id', async (req, res, next, id) => {
   assertUuid(id);
   const item = await getApplication(id);
@@ -14,11 +16,15 @@ router.param('id', async (req, res, next, id) => {
     throw HttpError.notFound('Application not found under this resource');
   }
   res.locals.application = item;
-  next();
+  return access.application(req, res, next);
 });
 
-router.get('/', applications.index);
-router.post('/', applications.store);
+router.get('/', (req, res, next) => {
+  if (req.params.candidateId) access.allow(access.manages(req.account, req.params.candidateId.toLowerCase()));
+  if (req.params.jobId) access.allow(access.manages(req.account, res.locals.job.userId));
+  next();
+}, applications.index);
+router.post('/', access.applicant, applications.store);
 router.get('/:id', applications.show);
 router.put('/:id', applications.replace);
 router.patch('/:id', applications.update);

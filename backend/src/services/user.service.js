@@ -42,8 +42,8 @@ function parseFilters({ role, search } = {}) {
   return filters;
 }
 
-async function listUsers(query) {
-  return userModel.findAll(parseFilters(query));
+async function listUsers(query, account) {
+  return userModel.findAll({ ...parseFilters(query), privateSearch: account?.role === 'admin' });
 }
 
 async function getUser(id) {
@@ -61,6 +61,7 @@ async function createUser(body) {
 async function replaceUser(id, body) {
   await getUser(id);
   const data = validate(body, USER_SCHEMA);
+  delete data.role;
   await ensureEmailIsFree(data.email, id);
   return userModel.update(id, data);
 }
@@ -72,10 +73,42 @@ async function updateUser(id, body) {
   return userModel.update(id, changes);
 }
 
-async function deleteUser(id) {
+async function administer(id, account, role) {
+  const { transaction } = require('../db/pool');
+  await transaction(async (client) => {
+    await client.query('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE');
+    const { rows } = await client.query("SELECT id FROM users WHERE role='admin' AND password_hash IS NOT NULL");
+    if (!rows.some((row) => row.id === account.id)) throw new HttpError(403, 'Administrator access required');
+    const target = id.toLowerCase();
+    if (!role && account.id === target) throw HttpError.conflict('You cannot delete your own account');
+    if (role !== 'admin' && rows.length === 1 && rows[0].id === target) {
+      throw HttpError.conflict('Keep at least one active administrator');
+    }
+    const result = role
+      ? await client.query('UPDATE users SET role=$1 WHERE id=$2', [role, id])
+      : await client.query('DELETE FROM users WHERE id=$1', [id]);
+    if (!result.rowCount) throw HttpError.notFound('User not found');
+  });
+}
+
+async function deleteUser(id, account) {
   const user = await getUser(id);
-  await userModel.delete(id);
+  await administer(user.id, account);
   return user;
+}
+
+async function changeRole(id, body, account) {
+  const { role } = validate(body, { role: { required: true, oneOf: ROLES } });
+  await getUser(id);
+  await administer(id, account, role);
+  return getUser(id);
+}
+
+async function deletionImpact(id) {
+  const { rows: [row] } = await require('../db/pool').getPool().query(`
+    SELECT count(*)::int AS applications FROM applications a
+    JOIN job_postings j ON j.id=a.job_posting_id WHERE j.user_id=$1 OR a.user_id=$1`, [id]);
+  return row.applications;
 }
 
 async function getRoleCounts() {
@@ -91,5 +124,7 @@ module.exports = {
   replaceUser,
   updateUser,
   deleteUser,
+  changeRole,
+  deletionImpact,
   getRoleCounts,
 };

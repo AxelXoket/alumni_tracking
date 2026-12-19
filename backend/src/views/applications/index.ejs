@@ -63,12 +63,18 @@
           <td>
             <div class="actions">
               <a class="btn btn--sm" href="/applications/<%= application.id %>">View</a>
-              <button type="button" class="btn btn--sm" data-open="status-dialog"
+              <% if (can.review(application) && application.status !== 'withdrawn') { %><button type="button" class="btn btn--sm" data-open="status-dialog"
                 data-record="<%= JSON.stringify({ status: application.status, name: `${application.candidate.name} → ${application.job.title}` }) %>"
-                data-endpoint="/api/applications/<%= application.id %>" data-action="/applications/<%= application.id %>/status">Status</button>
-              <button type="button" class="btn btn--sm btn--danger-ghost" data-open="delete-dialog"
+                data-endpoint="/api/applications/<%= application.id %>" data-action="/applications/<%= application.id %>/status">Status</button><% } %>
+              <% if (can.withdraw(application)) { %>
+                <form method="post" action="/applications/<%= application.id %>/status">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn--sm" name="status" value="withdrawn">Withdraw</button>
+                </form>
+              <% } %>
+              <% if (can.admin) { %><button type="button" class="btn btn--sm btn--danger-ghost" data-open="delete-dialog"
                 data-record="<%= JSON.stringify({ name: `${application.candidate.name}'s application to ${application.job.title}` }) %>"
-                data-endpoint="/api/applications/<%= application.id %>" data-action="/applications/<%= application.id %>/delete">Withdraw</button>
+                data-endpoint="/api/applications/<%= application.id %>" data-action="/applications/<%= application.id %>/delete">Delete</button><% } %>
             </div>
           </td>
         </tr>
@@ -106,7 +112,7 @@
     <p class="form-error" role="alert" hidden></p>
     <label class="field"><span>Status</span>
       <select class="input" name="status">
-        <% statuses.forEach((status) => { %><option value="<%= status %>"><%= label(status) %></option><% }) %>
+        <% statuses.filter((s) => s !== 'withdrawn').forEach((status) => { %><option value="<%= status %>"><%= label(status) %></option><% }) %>
       </select>
     </label>
     <footer class="dialog__foot">

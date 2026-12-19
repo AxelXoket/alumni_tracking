@@ -1,18 +1,20 @@
+const { asUser } = require('./helpers/member');
 const { it, before, after } = require('node:test');
 const { randomUUID } = require('node:crypto');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const { member: request } = require('./helpers/member');
 const { prepareDatabase, closeDatabase } = require('./helpers/database');
 const testServer = require('./helpers/server');
 const { userModel } = require('../src/models/user.model');
 const { jobPostingModel } = require('../src/models/job-posting.model');
 
 const app = testServer();
-let poster, candidate, job, otherJob;
+let submitter, poster, candidate, job, otherJob;
 before(async () => {
   await prepareDatabase();
   [poster, candidate] = await Promise.all(['Poster', 'Applicant'].map((name) =>
     userModel.create({ name, email: name + '@example.org' })));
+  submitter = await asUser(app, candidate.id);
   [job, otherJob] = await Promise.all(['First', 'Second'].map((title) =>
     jobPostingModel.create({ userId: poster.id, title, company: 'Research' })));
 });
@@ -66,14 +68,14 @@ it('checks every job parent before reading or changing a job', async () => {
 it('rejects wrong candidate, job or publisher without changing the application', async () => {
   const parent = '/api/users/' + poster.id + '/jobs/' + job.id + '/applications';
   const data = { user_id: candidate.id, coverNote: 'First' };
-  const created = await request(app).post(parent).send(data).expect(201);
+  const created = await submitter.post(parent).send(data).expect(201);
   let id = created.body.id;
   const root = '/api/applications/' + id;
   const applicant = '/api/users/' + candidate.id + '/applications';
   const target = '/api/jobs/' + job.id + '/applications';
-  await request(app).post(applicant).send({ jobId: job.id }).expect(409);
-  await request(app).post(target).send({ ...data, jobId: otherJob.id }).expect(400);
-  await request(app).post(parent.replace(poster.id, candidate.id)).send(data).expect(404);
+  await submitter.post(applicant).send({ jobId: job.id }).expect(409);
+  await submitter.post(target).send({ ...data, jobId: otherJob.id }).expect(400);
+  await submitter.post(parent.replace(poster.id, candidate.id)).send(data).expect(404);
   for (const bad of [parent.replace(poster.id, candidate.id), applicant.replace(candidate.id, poster.id),
     parent.replace(job.id, otherJob.id), target.replace(job.id, otherJob.id)]) {
     for (const method of ['get', 'put', 'patch', 'delete']) await request(app)[method](bad + '/' + id).expect(404);
@@ -83,16 +85,18 @@ it('rejects wrong candidate, job or publisher without changing the application',
     const base = path + '/' + id;
     assert.deepEqual((await request(app).get(path).expect(200)).body.map((a) => a.id), [id]);
     assert.equal((await request(app).get(base).expect(200)).body.id, id);
-    await request(app).patch(base).send({ coverNote: 'Update' }).expect(200);
-    await request(app).put(base).send({ coverNote: 'Update' }).expect(400);
+    await submitter.patch(base).send({ coverNote: 'Update' }).expect(200);
+    await request(app).put(base).send({ coverNote: 'Update' }).expect(403);
     const replacement = await request(app).put(base).send({ status: 'Reviewed' }).expect(200);
-    assert.equal(replacement.body.coverLetter, null);
+    assert.equal(replacement.body.coverLetter, 'Update');
+    const edited = await submitter.put(base).send({ resumeUrl: 'https://example.org/cv' }).expect(200);
+    assert.equal(edited.body.coverLetter, null);
   }
   for (const path of [applicant, target, parent]) {
     await request(app).delete(path + '/' + id).set('Prefer', 'return=minimal').expect(204, '');
     await request(app).get('/api/applications/' + id).expect(404);
     if (path !== parent) {
-      const result = await request(app).post(path).send({ ...data, job_posting_id: job.id }).expect(201);
+      const result = await submitter.post(path).send({ ...data, job_posting_id: job.id }).expect(201);
       id = result.body.id;
     }
   }
@@ -101,8 +105,8 @@ it('rejects wrong candidate, job or publisher without changing the application',
 it('intersects application filters and rejects conflicting identifiers', async () => {
   const path = '/api/applications';
   const payload = { userId: candidate.id, jobPostingId: otherJob.id };
-  await request(app).post(path).send({ ...payload, jobId: job.id }).expect(400);
-  const { body } = await request(app).post(path).send(payload).expect(201);
+  await submitter.post(path).send({ ...payload, jobId: job.id }).expect(400);
+  const { body } = await submitter.post(path).send(payload).expect(201);
   await request(app).put(path + '/' + body.id).send({ status: 'interview' }).expect(200);
   const filter = { user_id: candidate.id, jobId: otherJob.id, status: 'interview' };
   for (const diff of [{}, { user_id: poster.id }, { jobId: job.id }, { status: 'Pending' }]) {
@@ -118,7 +122,7 @@ it('intersects application filters and rejects conflicting identifiers', async (
   await request(app).get(userPath).query({ userId: poster.id, jobId: 'bad' }).expect(400);
   const same = await request(app).get(userPath).query({ ...filter, userId: candidate.id.toUpperCase() }).expect(200);
   assert.deepEqual(same.body.map((item) => item.id), [body.id]);
-  await request(app).post(userPath).send(payload).expect(409);
+  await submitter.post(userPath).send(payload).expect(409);
   const jobs = await request(app).get('/api/users/' + poster.id.toUpperCase() + '/jobs').query({ postedBy: poster.id }).expect(200);
   assert.ok(jobs.body.some((item) => item.id === otherJob.id));
 });

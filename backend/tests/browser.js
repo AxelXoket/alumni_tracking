@@ -20,7 +20,8 @@ before(async () => {
   for (const [area, model] of Object.entries(groups)) {
     const [item] = await model.findAll();
     const base = '/' + area;
-    entries.push(base, base + '/new', base + '/' + item.id, base + '/' + item.id + '/edit');
+    entries.push(base, base + '/new', base + '/' + item.id);
+    if (area !== 'applications') entries.push(base + '/' + item.id + '/edit');
   }
   console.log('Browser entry points', entries);
   browser = await chromium.launch({
@@ -35,9 +36,9 @@ after(async () => {
   await closeDatabase();
 });
 
-async function openPage(width, javaScriptEnabled = true) {
+async function openPage(width, javaScriptEnabled = true, token = require('./helpers/member').getAdminToken()) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled, serviceWorkers: 'block' });
-  await page.context().addCookies([{ name: 'alumni_session', value: require('./helpers/member').getAdminToken(), url: origin }]);
+  await page.context().addCookies([{ name: 'alumni_session', value: token, url: origin }]);
   page.setDefaultTimeout(5000);
   await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ?
     route.continue() : route.abort());
@@ -70,7 +71,7 @@ for (const width of [360, 768, 1440]) {
     const job = await jobPostingModel.create({ title: 'Research ' + width, company: 'College', userId: person.id });
     const fallback = await openPage(width, false);
     await fallback.goto(origin + '/jobs/' + job.id);
-    const [candidate] = await fallback.selectOption('aside [name=userId]', { index: 1 });
+    const candidate = await fallback.inputValue('aside [name=userId]');
     await fallback.fill('[name=coverLetter]', 'A new letter');
     await fallback.fill('[name=resumeUrl]', 'http://example.org/cv');
     const [rejected] = await Promise.all([
@@ -86,6 +87,9 @@ for (const width of [360, 768, 1440]) {
     await fallback.click('aside button[type=submit]');
     await fallback.waitForURL('**/jobs/' + job.id + '?status=applied');
     assert.equal((await applicationModel.findByPair(candidate, job.id)).coverLetter, 'A new letter');
+    await fallback.goto(origin + '/applications/' + (await applicationModel.findByPair(candidate, job.id)).id + '/edit');
+    assert.equal(await fallback.inputValue('[name=coverLetter]'), 'A new letter');
+    if (output) await fallback.screenshot({ path: join(output, width + '-17.png'), fullPage: true });
     await fallback.close();
     await page.close();
   });
@@ -115,4 +119,32 @@ it('reaches forms and retains rejected input without JavaScript', async () => {
   await page.locator('a[href$="/edit"]').click();
   assert.equal(await page.inputValue('[name=title]'), 'Upcoming visit');
   await page.close();
+});
+
+it('submits the same job dialog across membership roles', async () => {
+  for (const role of ['student', 'alumni', 'faculty']) {
+    const user = await userModel.create({ name: 'Member', email: role + '@example.org', role });
+    const token = await require('./helpers/member').tokenFor(user.id);
+    const page = await openPage(360, true, token);
+    await page.goto(origin + '/jobs');
+    await page.locator('a[href="/jobs/new"]').click();
+    const form = page.locator('#job-form-dialog');
+    await form.locator('[name=userId]').selectOption(user.id);
+    await form.locator('[name=title]').fill(role + ' job');
+    await form.locator('[name=company]').fill('New employer');
+    await form.locator('button[type=submit]').click();
+    await page.waitForSelector('[data-flash]');
+    const [posted] = await jobPostingModel.findAll({ userId: user.id });
+    assert.equal(posted.title, role + ' job');
+    await page.goto(origin + '/announcements');
+    assert.equal(await page.locator('a[href="/announcements/new"]').count(), role === 'faculty' ? 1 : 0);
+    if (role === 'faculty') {
+      await page.locator('a[href="/announcements/new"]').click();
+      await page.fill('dialog[open] [name=title]', 'Public lecture');
+      await page.click('dialog[open] button[type=submit]');
+      await page.getByText('Public lecture', { exact: true }).first().waitFor();
+      assert.equal((await announcementModel.findAll({ search: 'Public lecture' }))[0].publisherId, user.id);
+    }
+    await page.close();
+  }
 });

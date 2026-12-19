@@ -12,7 +12,7 @@
   </div>
   <div class="page-head__actions">
     <a class="btn" href="/api/announcements" target="_blank" rel="noopener">JSON API</a>
-    <a href="/announcements/new" class="btn btn--primary" data-open="announcement-form-dialog" data-mode="create">+ New announcement</a>
+    <% if (can.publish) { %><a href="/announcements/new" class="btn btn--primary" data-open="announcement-form-dialog" data-mode="create">+ New announcement</a><% } %>
   </div>
 </section>
 
@@ -62,12 +62,12 @@
       <footer class="notice__foot">
         <span class="muted"><%= item.author %> · <%= item.date %></span>
         <span class="actions">
-          <button type="button" class="btn btn--sm" data-open="announcement-form-dialog" data-mode="edit"
+          <% if (can.notice(item)) { %><button type="button" class="btn btn--sm" data-open="announcement-form-dialog" data-mode="edit"
             data-record="<%= JSON.stringify(item) %>"
             data-endpoint="/api/announcements/<%= item.id %>" data-action="/announcements/<%= item.id %>/edit">Edit</button>
           <button type="button" class="btn btn--sm btn--danger-ghost" data-open="delete-dialog"
             data-record="<%= JSON.stringify({ name: item.title }) %>"
-            data-endpoint="/api/announcements/<%= item.id %>" data-action="/announcements/<%= item.id %>/delete">Delete</button>
+            data-endpoint="/api/announcements/<%= item.id %>" data-action="/announcements/<%= item.id %>/delete">Delete</button><% } %>
         </span>
       </footer>
     </article>
@@ -76,7 +76,7 @@
   <p class="empty" data-empty-for="#announcement-list" <%= announcements.length ? 'hidden' : '' %>><%= Object.keys(filters).length ? 'No announcements match your filters.' : 'No announcements yet.' %></p>
 </section>
 
-<dialog id="announcement-form-dialog" class="dialog" aria-labelledby="announcement-form-title">
+<% if (can.publish) { %><dialog id="announcement-form-dialog" class="dialog" aria-labelledby="announcement-form-title">
   <form method="post" action="/announcements" data-endpoint="/api/announcements" data-method="POST" data-success="created"
         data-edit-method="PUT" data-edit-success="updated" class="dialog__body">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -93,5 +93,5 @@
   </form>
 </dialog>
 
-<%- include('../partials/delete-dialog', { entity: 'announcement' }) %>
+<%- include('../partials/delete-dialog', { entity: 'announcement' }) %><% } %>
 <%- include('../partials/footer') %>

@@ -1,7 +1,8 @@
+const { asUser } = require('./helpers/member');
 const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const { member: request } = require('./helpers/member');
 const testServer = require('./helpers/server');
 const { jobPostingModel } = require('../src/models/job-posting.model');
 const { applicationModel } = require('../src/models/application.model');
@@ -48,20 +49,22 @@ describe('job form fallbacks', () => {
     assert.equal(jobs[0].userId, ELIF);
   });
 
-  it('POST /jobs without a poster redirects with an error', async () => {
+  it('POST /jobs without a poster assigns the current account', async () => {
     const res = await request(app).post('/jobs').type('form').send({ title: 'No poster', company: 'X Co' }).expect(303);
-    assert.match(res.headers.location, /^\/jobs\?error=/);
+    assert.equal(res.headers.location, '/jobs?status=created');
+    const [job] = await jobPostingModel.findAll({ search: 'No poster' });
+    assert.equal(job.userId, (await request(app).get('/api/auth/me')).body.id);
   });
 
   it('POST /jobs/:id/apply sends an application and returns to the job', async () => {
-    const res = await request(app).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
+    const res = await (await asUser(app, AYSE)).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
     assert.equal(res.headers.location, `/jobs/${JOB_ID}?status=applied`);
     assert.ok(await applicationModel.findByPair(AYSE, JOB_ID));
   });
 
   it('applying twice redirects with the "already applied" message', async () => {
-    await request(app).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
-    const res = await request(app).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
+    await (await asUser(app, AYSE)).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
+    const res = await (await asUser(app, AYSE)).post(`/jobs/${JOB_ID}/apply`).type('form').send({ userId: AYSE }).expect(303);
     assert.match(decodeURIComponent(res.headers.location.replace(/\+/g, ' ')), /already applied/);
   });
 

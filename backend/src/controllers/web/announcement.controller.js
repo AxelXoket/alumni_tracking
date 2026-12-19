@@ -27,7 +27,7 @@ async function show(req, res) {
 
 const create = formAction(
   '/announcements',
-  (req) => announcementService.createAnnouncement(req.body),
+  (req) => announcementService.createAnnouncement(req.body, req.account.id),
   'created',
 );
 

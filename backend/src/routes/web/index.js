@@ -21,7 +21,7 @@ router.use((req, res, next) => {
 });
 for (const area of ['users', 'announcements', 'jobs', 'applications']) {
   const render = editor(area);
-  const checks = area === 'users' ? [require('../../middleware/session').admin] : [];
+  const checks = require('../../middleware/access').editorChecks(area);
   router.route(['/' + area + '/new', '/' + area + '/:id/edit']).get(...checks, render).post(...checks, render);
 }
 router.get('/about', pages.about);

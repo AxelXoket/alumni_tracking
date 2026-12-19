@@ -65,7 +65,7 @@ describe('form fallbacks', () => {
     const res = await request(app)
       .post(`/users/${SEEDED_ID}/edit`)
       .type('form')
-      .send({ name: 'Elif Yılmaz Ak', email: 'elif.yilmaz@alumni.example.edu', role: 'alumni' })
+      .send({ name: 'Elif Yılmaz Ak', email: 'elif.yilmaz@alumni.example.edu' })
       .expect(303);
     assert.equal(res.headers.location, '/users?status=updated');
     assert.equal((await userModel.findById(SEEDED_ID)).name, 'Elif Yılmaz Ak');

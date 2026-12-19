@@ -12,7 +12,7 @@ const STATUSES = ['applied', 'reviewing', 'interview', 'accepted', 'rejected', '
 const SELECT = `
   SELECT a.id, a.user_id, a.job_posting_id, a.status, a.cover_letter, a.resume_url, a.created_at, a.updated_at,
          u.name AS candidate_name,
-         j.title AS job_title, j.company AS job_company
+         j.user_id AS poster_id, j.title AS job_title, j.company AS job_company
     FROM applications a
     JOIN users u        ON u.id = a.user_id
     JOIN job_postings j ON j.id = a.job_posting_id`;
@@ -29,7 +29,7 @@ function toApplication(row) {
     resumeUrl: row.resume_url,
     appliedAt: row.created_at.toISOString(),
     candidate: { id: row.user_id, name: row.candidate_name },
-    job: { id: row.job_posting_id, title: row.job_title, company: row.job_company },
+    job: { id: row.job_posting_id, userId: row.poster_id, title: row.job_title, company: row.job_company },
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -39,9 +39,13 @@ const isUuid = (id) => typeof id === 'string' && UUID_PATTERN.test(id);
 
 class ApplicationModel {
   /** Newest first; optional candidate, job and status filters. */
-  async findAll({ userId, jobPostingId, status } = {}) {
+  async findAll({ userId, jobPostingId, status, visibleTo } = {}) {
     const where = [];
     const params = [];
+    if (visibleTo) {
+      params.push(visibleTo);
+      where.push(`(a.user_id = $${params.length} OR j.user_id = $${params.length})`);
+    }
     if (userId) {
       params.push(userId);
       where.push(`a.user_id = $${params.length}`);
@@ -85,11 +89,13 @@ class ApplicationModel {
   async create(data, client = db.getPool()) {
     const { rows } = await client.query(
       `INSERT INTO applications (id, user_id, job_posting_id, status, cover_letter, resume_url)
-       VALUES (COALESCE($1, gen_random_uuid()), $2, $3, COALESCE($4, 'applied'), $5, $6)
-       RETURNING id`,
+       SELECT COALESCE($1::uuid, gen_random_uuid()), $2, id, COALESCE($4, 'applied'), $5, $6
+       FROM job_postings WHERE id=$3 AND user_id <> $2 AND status='active'
+       AND (application_deadline IS NULL OR application_deadline >= (now() AT TIME ZONE 'Europe/Istanbul')::date)
+       FOR SHARE RETURNING id`,
       [data.id ?? null, data.userId, data.jobPostingId, data.status ?? null, data.coverLetter ?? null, data.resumeUrl],
     );
-    return this.findById(rows[0].id);
+    return rows.length ? this.findById(rows[0].id) : null;
   }
 
   async update(id, changes) {
@@ -97,8 +103,11 @@ class ApplicationModel {
     const values = [];
     const sets = Object.entries(fields).filter(([key]) => key in changes)
       .map(([key, column]) => `${column} = $${values.push(changes[key])}`);
-    await db.getPool().query(`UPDATE applications SET ${sets.join(', ')} WHERE id = $${values.push(id)}`, values);
-    return this.findById(id);
+    const allowed = changes.status === 'withdrawn' ? " AND status IN ('applied','reviewing','interview')" :
+      changes.status ? " AND status <> 'withdrawn'" : '';
+    const { rowCount } = await db.getPool().query(
+      `UPDATE applications SET ${sets.join(', ')} WHERE id = $${values.push(id)}${allowed}`, values);
+    return rowCount ? this.findById(id) : null;
   }
 
   async delete(id) {

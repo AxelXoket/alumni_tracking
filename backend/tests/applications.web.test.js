@@ -1,7 +1,8 @@
+const { asUser } = require('./helpers/member');
 const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const { member: request } = require('./helpers/member');
 const testServer = require('./helpers/server');
 const { applicationModel } = require('../src/models/application.model');
 
@@ -26,7 +27,7 @@ describe('GET /applications (view)', () => {
 
 describe('application form fallbacks', () => {
   it('POST /applications creates an application', async () => {
-    const res = await request(app)
+    const res = await (await asUser(app, AYSE))
       .post('/applications')
       .type('form')
       .send({ jobPostingId: JOB_ID, userId: AYSE, status: 'applied', coverLetter: '' })
@@ -37,8 +38,8 @@ describe('application form fallbacks', () => {
 
   it('a duplicate redirects with the "already applied" error', async () => {
     const form = { jobPostingId: JOB_ID, userId: AYSE };
-    await request(app).post('/applications').type('form').send(form).expect(303);
-    const res = await request(app).post('/applications').type('form').send(form).expect(303);
+    await (await asUser(app, AYSE)).post('/applications').type('form').send(form).expect(303);
+    const res = await (await asUser(app, AYSE)).post('/applications').type('form').send(form).expect(303);
     assert.match(res.headers.location, /error=/);
     assert.match(decodeURIComponent(res.headers.location.replace(/\+/g, ' ')), /already applied/);
   });

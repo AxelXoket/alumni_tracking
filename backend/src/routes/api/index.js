@@ -11,6 +11,11 @@ const applicationRoutes = require('./application.routes');
 const { assertUuid } = require('../../lib/validate');
 const router = Router();
 
+router.all(['/api/users', '/api/jobs', '/api/applications', '/api/announcements'], (req, res, next) => {
+  if (['DELETE', 'PUT', 'PATCH'].includes(req.method)) return require('../../middleware/not-found')(req, res, next);
+  next();
+});
+
 // Validate all identifiers before looking up a parent, including a missing one.
 router.use(['/api/users', '/api/announcements', '/api/jobs', '/api/applications'], (req, res, next) => {
   const parts = req.path.split('/');

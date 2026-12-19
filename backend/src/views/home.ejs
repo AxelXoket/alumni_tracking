@@ -23,8 +23,8 @@
     <% const links = [
       ['jobs', 'Job board', 'Find openings by company, city and work mode.'],
       ['announcements', 'Announcements', 'Read academic news and upcoming events.'],
-      ['users', 'Directory', 'Look up classmates and faculty.'],
-      ['applications', 'Applications', 'Track decisions and update your cover letter.'],
+      [account ? 'users' : 'login', 'Directory', 'Look up classmates and faculty.'],
+      [account ? 'applications' : 'register', 'Applications', 'Track decisions and update your cover letter.'],
       ['about', 'About the project', 'See how the site and database work.'],
       ['api/docs', 'API reference', 'Explore endpoints and try a request.'],
     ]; for (const [path, name, description] of links) { %>
