@@ -115,3 +115,21 @@ it('reflects role changes and deletions without exposing private account fields'
   await admin.post('/admin/users/' + alice.id + '/delete').send({}).expect(303);
   assert.equal((await admin.get('/api/admin/overview')).body.counts.members, initial.members - 1);
 });
+
+it('shows work and graduation separately from access roles without sharing a private bio', async () => {
+  const person = await account('student', 'Dana');
+  const path = '/users/' + person.id;
+  const original = await bob.http.get(path).expect(200);
+  assert.ok(original.text.includes('<dt>Graduate</dt><dd>No</dd>'));
+  await person.http.post('/profile').send({
+    isAlumni: true, company: 'Lab & Co', jobTitle: 'Developer <I>', bio: 'Private background',
+  }).expect(303);
+  const { text } = await bob.http.get(path).expect(200);
+  assert.ok(text.includes('>student</span>'));
+  assert.ok(text.includes('<dt>Graduate</dt><dd>Yes</dd>'));
+  assert.ok(text.includes('<dt>Company</dt><dd>Lab &amp; Co</dd>'));
+  assert.ok(text.includes('<dt>Job title</dt><dd>Developer &lt;I&gt;</dd>'));
+  assert.ok(!text.includes(person.email) && !text.includes('Private background'));
+  await person.http.get(path).expect(200).expect(/Private background/);
+  await bob.http.get('/users').expect(200).expect(/Alumni role/);
+});
