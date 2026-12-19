@@ -48,10 +48,9 @@
       <tbody>
         <% applications.forEach((application) => { %>
         <tr data-item data-status="<%= application.status %>"
-            data-search="<%= [application.candidate.name, application.candidate.email, application.job.title, application.job.company].join(' ').toLowerCase() %>">
+            data-search="<%= [application.candidate.name, application.job.title, application.job.company].join(' ').toLowerCase() %>">
           <td>
             <a href="/users/<%= application.userId %>" class="person__name"><%= application.candidate.name %></a>
-            <div class="person__meta"><%= application.candidate.email %></div>
           </td>
           <td>
             <a href="/jobs/<%= application.jobPostingId %>"><%= application.job.title %></a>

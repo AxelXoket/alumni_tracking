@@ -11,7 +11,7 @@ const STATUSES = ['applied', 'reviewing', 'interview', 'accepted', 'rejected', '
 
 const SELECT = `
   SELECT a.id, a.user_id, a.job_posting_id, a.status, a.cover_letter, a.resume_url, a.created_at, a.updated_at,
-         u.name AS candidate_name, u.email AS candidate_email,
+         u.name AS candidate_name,
          j.title AS job_title, j.company AS job_company
     FROM applications a
     JOIN users u        ON u.id = a.user_id
@@ -28,7 +28,7 @@ function toApplication(row) {
     coverNote: row.cover_letter,
     resumeUrl: row.resume_url,
     appliedAt: row.created_at.toISOString(),
-    candidate: { id: row.user_id, name: row.candidate_name, email: row.candidate_email },
+    candidate: { id: row.user_id, name: row.candidate_name },
     job: { id: row.job_posting_id, title: row.job_title, company: row.job_company },
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
@@ -92,10 +92,13 @@ class ApplicationModel {
     return this.findById(rows[0].id);
   }
 
-  async updateStatus(id, status) {
-    if (!isUuid(id)) return null;
-    const { rowCount } = await db.getPool().query('UPDATE applications SET status = $1 WHERE id = $2', [status, id]);
-    return rowCount ? this.findById(id) : null;
+  async update(id, changes) {
+    const fields = { status: 'status', coverLetter: 'cover_letter', resumeUrl: 'resume_url' };
+    const values = [];
+    const sets = Object.entries(fields).filter(([key]) => key in changes)
+      .map(([key, column]) => `${column} = $${values.push(changes[key])}`);
+    await db.getPool().query(`UPDATE applications SET ${sets.join(', ')} WHERE id = $${values.push(id)}`, values);
+    return this.findById(id);
   }
 
   async delete(id) {

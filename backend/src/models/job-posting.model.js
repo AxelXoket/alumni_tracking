@@ -32,7 +32,7 @@ const SELECT = `
          j.city, j.requirements, j.salary, j.contact_email, j.status,
          to_char(j.application_deadline, 'YYYY-MM-DD') AS deadline,
          j.description, j.created_at, j.updated_at,
-         u.name AS poster_name, u.email AS poster_email,
+         u.name AS poster_name,
          (SELECT count(*)::int FROM applications a WHERE a.job_posting_id = j.id) AS application_count
     FROM job_postings j
     JOIN users u ON u.id = j.user_id`;
@@ -55,7 +55,7 @@ function toJob(row) {
     applicationDeadline: row.deadline,
     status: row.status,
     applicationCount: row.application_count,
-    postedBy: { id: row.user_id, name: row.poster_name, email: row.poster_email },
+    postedBy: { id: row.user_id, name: row.poster_name },
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };

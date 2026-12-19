@@ -6,11 +6,17 @@ async function health(req, res) {
 }
 
 function hello(req, res) {
-  ok(res, systemService.greet(req.params.name));
+  const value = systemService.greet(req.params.name ?? 'World');
+  if (!req.params.name || req.accepts(['json', 'text']) === 'text') {
+    return res.type('text').send(`Hello, ${value.name}!`);
+  }
+  ok(res, value);
 }
 
 function sum(req, res) {
-  ok(res, systemService.sum(req.params.number1, req.params.number2));
+  const value = systemService.sum(req.params.number1, req.params.number2);
+  if (req.accepts(['json', 'text']) === 'text') return res.type('text').send(String(value.result));
+  ok(res, value);
 }
 
 module.exports = { health, hello, sum };

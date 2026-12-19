@@ -125,12 +125,12 @@ describe('/api/jobs', () => {
     await request(app).get(`/api/jobs/${id}`).expect(404);
   });
 
-  it('returns 404 for unknown or malformed ids', async () => {
+  it('distinguishes missing jobs from malformed ids', async () => {
     await request(app).get(`/api/jobs/${MISSING_ID}`).expect(404);
     await request(app).patch(`/api/jobs/${MISSING_ID}`).send({ title: 'New' }).expect(404);
     await request(app).delete(`/api/jobs/${MISSING_ID}`).expect(404);
-    await request(app).get('/api/jobs/not-a-uuid').expect(404);
-    await request(app).get('/api/jobs/not-a-uuid/applications').expect(404);
+    await request(app).get('/api/jobs/not-a-uuid').expect(400);
+    await request(app).get('/api/jobs/not-a-uuid/applications').expect(400);
   });
 
   it('deleting a user also deletes the jobs they posted (ON DELETE CASCADE)', async () => {

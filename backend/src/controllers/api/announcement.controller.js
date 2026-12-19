@@ -25,7 +25,7 @@ async function update(req, res) {
 
 async function destroy(req, res) {
   const item = await announcementService.deleteAnnouncement(req.params.id);
-  reply.ok(res, { id: item.id, deleted: true });
+  reply.deleted(res, item.id);
 }
 
 module.exports = { index, show, store, replace, update, destroy };

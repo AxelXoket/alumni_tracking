@@ -5,6 +5,11 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 function aliases(input, names) {
   const result = { ...input };
+  for (const key of Object.keys(result)) {
+    if (['userId', 'jobPostingId'].includes(names[key] ?? key) && typeof result[key] === 'string') {
+      result[key] = result[key].toLowerCase();
+    }
+  }
   for (const [key, target] of Object.entries(names)) {
     if (!Object.hasOwn(result, key)) continue;
     if (Object.hasOwn(result, target) && result[target] !== result[key]) {

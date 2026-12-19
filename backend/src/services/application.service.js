@@ -10,7 +10,7 @@ const APPLY_SCHEMA = {
   resumeUrl: { type: 'https', max: 500 },
 };
 
-const STATUS_SCHEMA = { status: { required: true, oneOf: STATUSES } };
+const EDIT_SCHEMA = { ...APPLY_SCHEMA, status: { required: true, oneOf: STATUSES } };
 
 function applicationData(input) {
   const body = aliases(input, { coverNote: 'coverLetter', cover_letter: 'coverLetter', resume_url: 'resumeUrl',
@@ -39,13 +39,15 @@ function requiredId(value, field) {
   return value;
 }
 
-async function listApplications({ status } = {}) {
-  const filters = {};
-  if (status) {
-    filters.status = String(applicationData({ status }).status).toLowerCase();
-    if (!STATUSES.includes(filters.status)) {
-      throw HttpError.badRequest(`status filter must be one of: ${STATUSES.join(', ')}`);
-    }
+async function listApplications(query, scope = {}) {
+  const filters = applicationData(query);
+  const keys = ['userId', 'jobPostingId'];
+  for (const key of keys) if (key in filters) assertUuid(filters[key], key);
+  if ('status' in filters) filters.status = validate(filters, { status: EDIT_SCHEMA.status }).status;
+  for (const key of keys) {
+    const parent = scope[key]?.toLowerCase();
+    if (parent && filters[key] && parent !== filters[key]) return [];
+    if (parent) filters[key] = parent;
   }
   return applicationModel.findAll(filters);
 }
@@ -71,7 +73,7 @@ async function listApplicationsOfUser(userId) {
  * user and job exist (404), not applied before (409), then insert.
  */
 async function apply(jobId, body = {}) {
-  const userId = requiredId(body.userId ?? body.user_id, 'userId');
+  const userId = requiredId(applicationData(body).userId, 'userId');
   requiredId(jobId, 'jobPostingId');
   const data = validate(applicationData(body), APPLY_SCHEMA);
 
@@ -89,15 +91,28 @@ async function apply(jobId, body = {}) {
 }
 
 /** POST /api/applications: the job is named in the body. */
-async function createApplication(body = {}) {
-  const jobId = body.jobPostingId ?? body.jobId ?? body.job_posting_id;
-  return apply(requiredId(jobId, 'jobPostingId'), body);
+async function createApplication(input, scope = {}) {
+  const data = applicationData(input);
+  for (const key of ['userId', 'jobPostingId']) {
+    if (!scope[key]) continue;
+    if (data[key] !== undefined && data[key] !== scope[key].toLowerCase()) throw HttpError.badRequest('Conflicting ' + key);
+    data[key] = scope[key].toLowerCase();
+  }
+  return apply(requiredId(data.jobPostingId, 'jobPostingId'), data);
+}
+
+async function editApplication(id, input, partial = true) {
+  const current = await getApplication(id);
+  const data = applicationData(input);
+  for (const field of ['userId', 'jobPostingId']) {
+    if (field in data && data[field] !== current[field]) throw HttpError.badRequest('Cannot change ' + field);
+  }
+  const changes = validate(data, EDIT_SCHEMA, { partial });
+  return applicationModel.update(id, changes);
 }
 
 async function updateStatus(id, body) {
-  await getApplication(id);
-  const { status } = validate(applicationData(body), STATUS_SCHEMA);
-  return applicationModel.updateStatus(id, status);
+  return editApplication(id, { status: body?.status });
 }
 
 async function deleteApplication(id) {
@@ -119,6 +134,7 @@ module.exports = {
   apply,
   createApplication,
   updateStatus,
+  editApplication,
   deleteApplication,
   getStatusCounts,
 };

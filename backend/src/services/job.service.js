@@ -36,7 +36,7 @@ function jobData(input) {
 
 function parseFilters(input) {
   const data = jobData(input);
-  if (data.userId) assertUuid(data.userId, 'userId');
+  if ('userId' in data) assertUuid(data.userId, 'userId');
   const filters = validate(data, {
     userId: {}, search: {}, company: {}, city: {},
     status: { oneOf: JOB_STATUSES },
@@ -46,8 +46,11 @@ function parseFilters(input) {
   return filters;
 }
 
-async function listJobs(query) {
-  return jobPostingModel.findAll(parseFilters(query));
+async function listJobs(query, posterId) {
+  const filters = parseFilters(query);
+  if (posterId && filters.userId && filters.userId !== posterId.toLowerCase()) return [];
+  if (posterId) filters.userId = posterId;
+  return jobPostingModel.findAll(filters);
 }
 
 async function getJob(id) {

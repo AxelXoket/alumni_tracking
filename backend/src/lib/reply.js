@@ -24,6 +24,13 @@ function created(res, data) {
   return ok(res, data, 201);
 }
 
+function deleted(res, id) {
+  if (res.req.get('Prefer')?.split(',').some((value) => value.trim().toLowerCase() === 'return=minimal')) {
+    return res.set('Preference-Applied', 'return=minimal').status(204).end();
+  }
+  return ok(res, { id, deleted: true });
+}
+
 function failure(res, status, message, details) {
   const body = {
     error: STATUS_CODES[status] || 'Error', message, status, reason: details?.[0]?.message || message,
@@ -34,4 +41,4 @@ function failure(res, status, message, details) {
   return res.status(status).json(body);
 }
 
-module.exports = { ok, list, created, failure };
+module.exports = { ok, list, created, deleted, failure };

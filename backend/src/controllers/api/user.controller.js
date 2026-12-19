@@ -1,4 +1,5 @@
 const userService = require('../../services/user.service');
+const { listJobsOfUser } = require('../../services/job.service');
 const reply = require('../../lib/reply');
 
 /**
@@ -11,7 +12,7 @@ async function index(req, res) {
 }
 
 async function show(req, res) {
-  reply.ok(res, await userService.getUser(req.params.id));
+  reply.ok(res, { ...res.locals.person, jobs: await listJobsOfUser(req.params.id) });
 }
 
 async function store(req, res) {
@@ -28,7 +29,7 @@ async function update(req, res) {
 
 async function destroy(req, res) {
   const user = await userService.deleteUser(req.params.id);
-  reply.ok(res, { id: user.id, deleted: true });
+  reply.deleted(res, user.id);
 }
 
 module.exports = { index, show, store, replace, update, destroy };

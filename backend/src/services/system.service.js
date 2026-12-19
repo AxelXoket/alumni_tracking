@@ -63,6 +63,7 @@ function sum(rawA, rawB) {
   const b = parseOperand(rawB, 'number2');
   // round away floating point noise such as 0.1 + 0.2 = 0.30000000000000004
   const result = Number((a + b).toPrecision(15));
+  if (!Number.isFinite(result)) throw HttpError.badRequest('Sum is out of range');
   return { operation: 'sum', number1: a, number2: b, result };
 }
 

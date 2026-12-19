@@ -159,9 +159,10 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 | Endpoint | Description |
 |:---|:---|
 | `GET /api/health` (also `/health`) | Status, uptime, runtime info, database connectivity |
+| `GET /hello` | Plain text greeting. Named greetings and sums support `Accept: text/plain`. |
 | `GET /hello/:name` | Greeting for `name` (max 50 characters) |
 | `GET /sum/:number1/:number2` | Adds two numbers; `400` if either is not a number |
-| `GET /api/docs` · `GET /api/openapi.json` | Swagger UI · raw OpenAPI document |
+| `GET /api/docs` · `GET /api/openapi.json` | Swagger UI · raw OpenAPI document. Aliases at `/api/swagger` and `/api/swagger.json`. |
 
 ### Users
 
@@ -199,13 +200,15 @@ curl -i "http://127.0.0.1:3000/api/error-test?status=503"
 | `GET /api/jobs/:id/applications` | Applications received by the job | 404 |
 | `POST /api/jobs/:id/applications` | Apply: `userId`, optional `status`, `coverLetter` | 400, 404, **409** |
 | `GET /api/users/:id/applications` | Applications sent by the user | 404 |
-| `GET /api/applications` | List (`?status=`) | 400 |
+| `GET /api/applications` | Combine `userId`, `jobPostingId` and `status` filters | 400 |
 | `POST /api/applications` | Apply with `userId` and `jobPostingId` in the body | 400, 404, **409** |
 | `GET /api/applications/:id` | Get one application | 404 |
-| `PATCH /api/applications/:id` | Change the status: `applied` → `reviewing` → `interview` → `accepted` / `rejected` | 400, 404 |
-| `DELETE /api/applications/:id` | Withdraw the application | 404 |
+| `PUT` · `PATCH /api/applications/:id` | Replace or edit the cover letter, HTTPS resume URL and status, including `withdrawn` | 400, 404 |
+| `DELETE /api/applications/:id` | Delete the application | 404 |
 
-A second application by the same user to the same job returns exactly:
+Application routes also accept the prefixes `/api/users/:candidateId`, `/api/jobs/:jobId` and `/api/users/:posterId/jobs/:jobId` before `/applications`. Each prefix supports list, create and all four detail methods. The nested job detail at `/api/users/:posterId/jobs/:jobId` supports the same methods as the root job detail. An invalid UUID returns 400 and a mismatched parent returns 404. Send `Prefer: return=minimal` for an empty 204 on deletion. The default is a 200 JSON response.
+
+A second application by the same user to the same job returns 409 with these fields and the error metadata above.
 
 ```json
 { "error": "Conflict", "message": "User has already applied for this job posting" }
@@ -297,7 +300,8 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `errors.test.js` | 9 | Private data, request IDs, diagnostics and error reporting |
 | `records.test.js` | 4 | Job limits, combined filters, notice attribution and application decisions |
 | `upgrade.test.js` | 1 | Rollback, concurrent migration and preservation of older rows |
-| **Total** | **143** | |
+| `relations.test.js` | 4 | Parent checks, query intersections, content negotiation and OpenAPI |
+| **Total** | **147** | |
 
 ## Project Structure
 

@@ -38,7 +38,7 @@ function crudPaths({ path, tag, noun, schema, inputSchema, createSchema = inputS
     400: errorResponse('Validation failed'),
     ...(conflict ? { 409: errorResponse(conflict) } : {}),
   };
-  const itemErrors = { 404: errorResponse(`${noun} not found`) };
+  const itemErrors = { 400: errorResponse('Invalid identifier or body'), 404: errorResponse(`${noun} not found`) };
 
   return {
     [path]: {
@@ -88,12 +88,10 @@ const timestamps = {
   updatedAt: { type: 'string', format: 'date-time' },
 };
 
-const ROLES = ['alumni', 'student', 'faculty', 'admin'];
-const WORK_MODES = ['onsite', 'hybrid', 'remote'];
-const EMPLOYMENT_TYPES = ['full_time', 'part_time', 'internship', 'contract'];
-const STATUSES = ['applied', 'reviewing', 'interview', 'accepted', 'rejected'];
-const CATEGORIES = ['general', 'academic', 'career', 'event'];
-const PRIORITIES = ['low', 'normal', 'high'];
+const { ROLES } = require('../services/user.service');
+const { WORK_MODES, EMPLOYMENT_TYPES, JOB_STATUSES } = require('../models/job-posting.model');
+const { STATUSES } = require('../models/application.model');
+const { CATEGORIES, PRIORITIES } = require('../models/announcement.model');
 
 const userFields = {
   name: { type: 'string', minLength: 2, maxLength: 100, example: 'Zeynep Arslan' },
@@ -104,17 +102,24 @@ const userFields = {
 };
 
 const announcementFields = {
-  title: { type: 'string', minLength: 3, maxLength: 150, example: 'Career fair on 12 March' },
-  content: { type: 'string', minLength: 10, maxLength: 5000, example: 'More than 40 companies will join the fair in the main hall.' },
+  title: { type: 'string', minLength: 2, maxLength: 200, example: 'Career fair on 12 March' },
+  content: { type: 'string', default: '', maxLength: 5000, example: 'More than 40 companies will join the fair in the main hall.' },
   category: { type: 'string', enum: CATEGORIES, example: 'career' },
   priority: { type: 'string', enum: PRIORITIES, default: 'normal' },
+  date: { type: 'string', format: 'date' },
   author: { type: 'string', minLength: 2, maxLength: 100, example: 'Career Center' },
 };
 
 const jobFields = {
-  title: { type: 'string', minLength: 2, maxLength: 150, example: 'Junior Backend Developer' },
-  company: { type: 'string', minLength: 2, maxLength: 150, example: 'Anatolia Fintech' },
-  location: { type: 'string', maxLength: 120, nullable: true, example: 'Istanbul' },
+  title: { type: 'string', minLength: 1, maxLength: 120, example: 'Junior Backend Developer' },
+  company: { type: 'string', minLength: 1, maxLength: 150, example: 'Anatolia Fintech' },
+  city: { type: 'string', maxLength: 100, nullable: true },
+  requirements: { type: 'string', maxLength: 5000, nullable: true },
+  salary: { type: 'string', maxLength: 100, nullable: true },
+  contactEmail: { type: 'string', format: 'email', nullable: true },
+  applicationDeadline: { type: 'string', format: 'date', nullable: true },
+  status: { type: 'string', enum: JOB_STATUSES, default: 'active' },
+  location: { type: 'string', maxLength: 150, nullable: true, example: 'Istanbul' },
   workMode: { type: 'string', enum: WORK_MODES, default: 'onsite' },
   employmentType: { type: 'string', enum: EMPLOYMENT_TYPES, default: 'full_time' },
   description: { type: 'string', maxLength: 5000, nullable: true },
@@ -127,100 +132,37 @@ const conflictResponse = {
   ...json(ref('AlreadyApplied')),
 };
 
-const userIdParam = idParam('User UUID');
-
-const nestedPaths = {
-  '/api/users/{id}/jobs': {
-    parameters: [userIdParam],
-    get: {
-      tags: ['Jobs'],
-      summary: 'Jobs posted by a user (one-to-many)',
-      responses: { 200: listOk('Job list', ref('JobPosting')), 404: errorResponse('User not found') },
-    },
-    post: {
-      tags: ['Jobs'],
-      summary: 'Post a job as this user',
-      description: 'The poster is always the user in the URL. A `userId` in the body is ignored.',
-      requestBody: { required: true, ...json(ref('JobInput')) },
-      responses: {
-        201: ok('Job created', ref('JobPosting')),
-        400: errorResponse('Validation failed'),
-        404: errorResponse('User not found'),
-      },
-    },
-  },
-  '/api/users/{id}/applications': {
-    parameters: [userIdParam],
-    get: {
-      tags: ['Applications'],
-      summary: 'Applications sent by a user',
-      responses: { 200: listOk('Application list', ref('Application')), 404: errorResponse('User not found') },
-    },
-  },
-  '/api/jobs/{id}/applications': {
-    parameters: [idParam('Job posting UUID')],
-    get: {
-      tags: ['Applications'],
-      summary: 'Applications received by a job posting',
-      responses: { 200: listOk('Application list', ref('Application')), 404: errorResponse('Job posting not found') },
-    },
-    post: {
-      tags: ['Applications'],
-      summary: 'Apply to this job (many-to-many)',
-      requestBody: { required: true, ...json(ref('ApplyInput')) },
-      responses: {
-        201: ok('Application created', ref('Application')),
-        400: errorResponse('Validation failed'),
-        404: errorResponse('User or job posting not found'),
-        409: conflictResponse,
-      },
-    },
-  },
-  '/api/applications': {
-    get: {
-      tags: ['Applications'],
-      summary: 'List applications',
-      parameters: [query('status', { type: 'string', enum: STATUSES })],
-      responses: { 200: listOk('Application list', ref('Application')), 400: errorResponse('Invalid filter') },
-    },
-    post: {
-      tags: ['Applications'],
-      summary: 'Create an application (job named in the body)',
-      requestBody: { required: true, ...json(ref('ApplicationInput')) },
-      responses: {
-        201: ok('Application created', ref('Application')),
-        400: errorResponse('Validation failed'),
-        404: errorResponse('User or job posting not found'),
-        409: conflictResponse,
-      },
-    },
-  },
-  '/api/applications/{id}': {
-    parameters: [idParam('Application UUID')],
-    get: {
-      tags: ['Applications'],
-      summary: 'Get an application',
-      responses: { 200: ok('Application', ref('Application')), 404: errorResponse('Application not found') },
-    },
-    patch: {
-      tags: ['Applications'],
-      summary: 'Change the status of an application',
-      requestBody: { required: true, ...json(ref('StatusInput')) },
-      responses: {
-        200: ok('Updated application', ref('Application')),
-        400: errorResponse('Invalid status'),
-        404: errorResponse('Application not found'),
-      },
-    },
-    delete: {
-      tags: ['Applications'],
-      summary: 'Withdraw (delete) an application',
-      responses: { 200: ok('Deleted', ref('Deleted')), 404: errorResponse('Application not found') },
-    },
-  },
+const applicationFields = {
+  status: { type: 'string', enum: STATUSES },
+  coverLetter: { type: 'string', maxLength: 2000, nullable: true },
+  coverNote: { type: 'string', description: 'Alias for coverLetter', nullable: true },
+  resumeUrl: { type: 'string', format: 'uri', maxLength: 500, nullable: true },
 };
 
-module.exports = {
+function relatedPaths(base, source, createSchema) {
+  const [collection, detail] = Object.values(source);
+  const parentName = base.startsWith('/api/users/') ? 'userId' : 'jobId';
+  const childPath = base.replace('{id}', '{' + parentName + '}') + '/{id}';
+  const params = (path) => [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({ ...idParam(name + ' UUID'), name }));
+  const nested = (op) => ({ ...op, responses: { ...op.responses, 404: errorResponse('Missing parent') } });
+  return {
+    [base]: {
+      parameters: params(base), get: nested(collection.get),
+      post: { ...nested(collection.post), requestBody: { required: true, ...json(ref(createSchema)) } },
+    },
+    [childPath]: { ...detail, parameters: params(childPath) },
+  };
+}
+
+const applications = crudPaths({
+  path: '/api/applications', tag: 'Applications', noun: 'Application', schema: 'Application',
+  inputSchema: 'ApplicationEdit', createSchema: 'ApplicationInput', patchSchema: 'ApplicationPatch',
+  filters: [query('status', applicationFields.status), ...['userId', 'jobPostingId'].map((name) =>
+    query(name, { type: 'string', format: 'uuid' }))],
+});
+applications['/api/applications'].post.responses[409] = conflictResponse;
+
+const document = {
   openapi: '3.0.3',
   info: {
     title: 'Alumni Tracking System API',
@@ -313,19 +255,27 @@ module.exports = {
       patchSchema: 'JobPatch',
       filters: [
         query('userId', { type: 'string', format: 'uuid' }, 'Only jobs posted by this user'),
+        ...['company', 'city', 'jobType', 'employmentType', 'status'].map((field) => query(field, { type: 'string' })),
         query('workMode', { type: 'string', enum: WORK_MODES }),
         query('search', { type: 'string' }, 'Matches title, company or location'),
       ],
     }),
-    ...nestedPaths,
+    ...applications,
   },
   components: {
+    securitySchemes: {
+      bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      sessionCookie: { type: 'apiKey', in: 'cookie', name: 'alumni_session' },
+    },
     schemas: {
       Error: {
         type: 'object',
         properties: {
           error: { type: 'string', example: 'Bad Request', description: 'HTTP reason phrase' },
           message: { type: 'string', example: 'Validation failed' },
+          status: { type: 'integer', example: 400 }, reason: { type: 'string' },
+          method: { type: 'string', example: 'POST' }, path: { type: 'string', example: '/api/jobs' },
+          timestamp: { type: 'string', format: 'date-time' }, requestId: { type: 'string' },
           details: {
             type: 'array',
             items: { type: 'object', properties: { field: { type: 'string' }, message: { type: 'string' } } },
@@ -348,16 +298,16 @@ module.exports = {
           database: { type: 'object', properties: { connected: { type: 'boolean' } } },
         },
       },
-      User: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, ...userFields, ...timestamps } },
+      User: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, ...userFields, jobs: { type: 'array', items: ref('JobPosting') }, ...timestamps } },
       UserInput: { type: 'object', required: ['name', 'email'], properties: userFields },
       UserPatch: { type: 'object', properties: userFields, minProperties: 1 },
       Announcement: {
         type: 'object',
-        properties: { id: { type: 'string', format: 'uuid' }, ...announcementFields, ...timestamps },
+        properties: { id: { type: 'string', format: 'uuid' }, ...announcementFields, publisherId: { type: 'string', format: 'uuid', nullable: true }, ...timestamps },
       },
       AnnouncementInput: {
         type: 'object',
-        required: ['title', 'content', 'category', 'author'],
+        required: ['title'],
         properties: announcementFields,
       },
       AnnouncementPatch: { type: 'object', properties: announcementFields, minProperties: 1 },
@@ -368,7 +318,7 @@ module.exports = {
           userId: { type: 'string', format: 'uuid' },
           ...jobFields,
           applicationCount: { type: 'integer' },
-          postedBy: summary({ id: { type: 'string', format: 'uuid' }, name: { type: 'string' }, email: { type: 'string' } }),
+          postedBy: summary({ id: { type: 'string', format: 'uuid' }, name: { type: 'string' } }),
           ...timestamps,
         },
       },
@@ -386,32 +336,15 @@ module.exports = {
           userId: { type: 'string', format: 'uuid' },
           jobPostingId: { type: 'string', format: 'uuid' },
           status: { type: 'string', enum: STATUSES },
-          coverLetter: { type: 'string', nullable: true },
-          candidate: summary({ id: { type: 'string' }, name: { type: 'string' }, email: { type: 'string' } }),
+          ...applicationFields,
+          appliedAt: { type: 'string', format: 'date-time' },
+          candidate: summary({ id: { type: 'string' }, name: { type: 'string' } }),
           job: summary({ id: { type: 'string' }, title: { type: 'string' }, company: { type: 'string' } }),
           ...timestamps,
         },
       },
-      ApplyInput: {
-        type: 'object',
-        required: ['userId'],
-        properties: {
-          userId: { type: 'string', format: 'uuid', description: 'Candidate' },
-          status: { type: 'string', enum: STATUSES, default: 'applied' },
-          coverLetter: { type: 'string', maxLength: 2000 },
-        },
-      },
-      ApplicationInput: {
-        type: 'object',
-        required: ['userId', 'jobPostingId'],
-        properties: {
-          userId: { type: 'string', format: 'uuid' },
-          jobPostingId: { type: 'string', format: 'uuid' },
-          status: { type: 'string', enum: STATUSES, default: 'applied' },
-          coverLetter: { type: 'string', maxLength: 2000 },
-        },
-      },
-      StatusInput: { type: 'object', required: ['status'], properties: { status: { type: 'string', enum: STATUSES } } },
+      ApplicationEdit: { type: 'object', required: ['status'], properties: applicationFields },
+      ApplicationPatch: { type: 'object', minProperties: 1, properties: applicationFields },
       AlreadyApplied: {
         type: 'object',
         properties: {
@@ -422,3 +355,43 @@ module.exports = {
     },
   },
 };
+
+const { paths, components } = document;
+for (const [schema, required] of Object.entries({
+  ApplicationInput: ['jobPostingId', 'userId'], ApplyInput: ['userId'], CandidateInput: ['jobPostingId'],
+})) {
+  components.schemas[schema] = {
+    type: 'object', required,
+    properties: {
+      ...Object.fromEntries(required.map((key) => [key, { type: 'string', format: 'uuid' }])),
+      ...applicationFields, status: { type: 'string', enum: ['applied'] },
+    },
+  };
+}
+
+Object.assign(paths,
+  relatedPaths('/api/users/{id}/jobs', { list: paths['/api/jobs'], item: paths['/api/jobs/{id}'] }, 'JobInput'),
+  relatedPaths('/api/jobs/{id}/applications', applications, 'ApplyInput'),
+  relatedPaths('/api/users/{id}/applications', applications, 'CandidateInput'),
+  relatedPaths('/api/users/{userId}/jobs/{jobId}/applications', applications, 'ApplyInput'),
+);
+paths['/health'] = paths['/api/health'];
+const text = { schema: { type: 'string' } };
+paths['/hello'] = { get: { summary: 'Default greeting', responses: {
+  200: { description: 'Greeting', content: { 'text/plain': text } },
+} } };
+for (const key of ['/hello/{name}', '/sum/{number1}/{number2}']) {
+  paths[key].get.responses[200].content['text/plain'] = text;
+}
+for (const key of ['docs', 'swagger', 'openapi.json', 'swagger.json', 'error-test']) {
+  const diagnostic = key === 'error-test';
+  const summary = diagnostic ? 'Local error diagnostic' : key.endsWith('.json') ? 'OpenAPI document' : 'Swagger UI';
+  paths['/api/' + key] = { get: { tags: ['System'], summary, responses: diagnostic ?
+    { 500: errorResponse('Development only') } : { 200: { description: summary }, 301: { description: 'UI directory' } } } };
+}
+for (const item of Object.values(paths)) {
+  if (!item.delete) continue;
+  item.delete.parameters = [{ in: 'header', name: 'Prefer', schema: { type: 'string', example: 'return=minimal' } }];
+  item.delete.responses[204] = { description: 'Deleted without a response body' };
+}
+module.exports = document;

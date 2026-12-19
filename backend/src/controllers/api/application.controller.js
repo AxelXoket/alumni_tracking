@@ -1,33 +1,34 @@
-const applicationService = require('../../services/application.service');
+const service = require('../../services/application.service');
 const reply = require('../../lib/reply');
 
-/** API controller for applications (/api/applications). */
-
-async function index(req, res) {
-  reply.list(res, await applicationService.listApplications(req.query));
+function scope(req) {
+  const { candidateId, jobId } = req.params;
+  return { userId: candidateId, jobPostingId: jobId };
 }
 
-async function show(req, res) {
-  reply.ok(res, await applicationService.getApplication(req.params.id));
+async function index(req, res) {
+  reply.list(res, await service.listApplications(req.query, scope(req)));
+}
+
+function show(req, res) {
+  reply.ok(res, res.locals.application);
 }
 
 async function store(req, res) {
-  reply.created(res, await applicationService.createApplication(req.body));
+  reply.created(res, await service.createApplication(req.body, scope(req)));
 }
 
-// PATCH /api/applications/:id - only the status can change
+async function replace(req, res) {
+  reply.ok(res, await service.editApplication(req.params.id, req.body, false));
+}
+
 async function update(req, res) {
-  reply.ok(res, await applicationService.updateStatus(req.params.id, req.body));
+  reply.ok(res, await service.editApplication(req.params.id, req.body, true));
 }
 
 async function destroy(req, res) {
-  const application = await applicationService.deleteApplication(req.params.id);
-  reply.ok(res, { id: application.id, deleted: true });
+  const item = await service.deleteApplication(req.params.id);
+  reply.deleted(res, item.id);
 }
 
-// GET /api/users/:id/applications
-async function indexForUser(req, res) {
-  reply.list(res, await applicationService.listApplicationsOfUser(req.params.id));
-}
-
-module.exports = { index, show, store, update, destroy, indexForUser };
+module.exports = { index, show, store, replace, update, destroy };
