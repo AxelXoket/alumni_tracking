@@ -1,6 +1,6 @@
 # Data Design Document (DDD)
 
-**Alumni Tracking System — database design, persistence and relations (weeks 5–6)**
+**Alumni Tracking System - database design, persistence and relations (weeks 5-6)**
 
 ← Back to the [README](README.md)
 
@@ -40,7 +40,7 @@ to change when the storage changed.
 
 Week 6 adds the first relations between tables. Users post **job postings**
 (one-to-many). Users also **apply** to job postings through the
-`applications` table, which turns the users–jobs relation into a
+`applications` table, which turns the users-jobs relation into a
 many-to-many relation with its own data (status, cover letter).
 
 ## 2. Infrastructure and persistence
@@ -101,7 +101,7 @@ Notices published to the community.
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | no | `gen_random_uuid()` | primary key |
 | `title` | `varchar(150)` | no | | at least 3 non-blank characters |
-| `content` | `text` | no | | 10–5000 characters |
+| `content` | `text` | no | | 10-5000 characters |
 | `category` | `varchar(20)` | no | | one of `general`, `academic`, `career`, `event` |
 | `priority` | `varchar(10)` | no | `'normal'` | one of `low`, `normal`, `high` |
 | `author` | `varchar(100)` | no | | free text: a person or an office |

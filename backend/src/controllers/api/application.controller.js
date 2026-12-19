@@ -15,7 +15,7 @@ async function store(req, res) {
   reply.created(res, await applicationService.createApplication(req.body));
 }
 
-// PATCH /api/applications/:id — only the status can change
+// PATCH /api/applications/:id - only the status can change
 async function update(req, res) {
   reply.ok(res, await applicationService.updateStatus(req.params.id, req.body));
 }

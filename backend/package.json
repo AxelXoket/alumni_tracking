@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "test": "node tests/run.js",
     "migrate": "node src/db/migrate.js",
     "seed": "node src/db/seed.js"
   },
@@ -27,6 +27,7 @@
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
+    "embedded-postgres": "16.16.0-beta.19",
     "supertest": "^7.1.0"
   }
 }

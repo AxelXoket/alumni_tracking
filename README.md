@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">Alumni Tracking System</h1>
   <p align="center">
-    <strong>Course project for keeping track of graduates, students and faculty — REST API, server-rendered pages and PostgreSQL</strong>
+    <strong>Course project for keeping track of graduates, students and faculty - REST API, server-rendered pages and PostgreSQL</strong>
   </p>
   <p align="center">
     <img src="https://img.shields.io/badge/node.js-22_LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
@@ -10,10 +10,10 @@
     <img src="https://img.shields.io/badge/docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
     <img src="https://img.shields.io/badge/openapi-3.0-6BA539?style=flat-square&logo=openapiinitiative&logoColor=white" alt="OpenAPI">
     <img src="https://img.shields.io/badge/version-0.6.0-7a1f2e?style=flat-square" alt="Version">
-    <img src="https://img.shields.io/badge/tests-124_passed-success?style=flat-square" alt="Tests">
+    <img src="https://img.shields.io/badge/tests-129_passed-success?style=flat-square" alt="Tests">
   </p>
   <p align="center">
-    <img src="assets/jobs.png" alt="Alumni Tracking System — job postings" width="820">
+    <img src="assets/jobs.png" alt="Alumni Tracking System - job postings" width="820">
   </p>
 </p>
 
@@ -25,18 +25,18 @@ The project was built week by week as course work. It started with an in-memory 
 
 ## Features
 
-- **REST API** — CRUD for users, announcements, job postings and applications, with filters (`?role=`, `?category=`, `?workMode=`, `?status=`, `?search=`) and plain JSON responses
-- **MVC with Dual Controllers** — Every resource has an API controller (JSON, `/api/...`) and a web controller (HTML pages); both share one service layer
-- **Relational Schema** — `users 1 ──< N job_postings` and `users N >──< M job_postings` through `applications`, with `ON DELETE CASCADE` on every foreign key
-- **Nested Routes** — `/api/users/:id/jobs`, `/api/users/:id/applications`, `/api/jobs/:id/applications`; the parent always comes from the URL
-- **Duplicate Protection** — One application per user per job, checked in the service *and* by a `UNIQUE` constraint; duplicates return `409 Conflict`
-- **Validation Everywhere** — Request bodies are validated in the service layer (400 with per-field details) and repeated as `CHECK` constraints in the database
-- **SQL Migrations & Seeding** — Versioned migrations tracked in `schema_migrations` (one transaction per file, advisory lock), idempotent seeds and factories
-- **Server-Rendered UI** — EJS pages with live search, filters, statistics and `<dialog>` forms; every action also works **without JavaScript** through plain form posts
-- **Burgundy / Off-White Design** — Custom stylesheet with serif headings, square corners on every element, no UI framework and no external assets
-- **Swagger Documentation** — Full OpenAPI 3.0 document at `/api/docs`, including schemas, filters and error responses
-- **One-Command Startup** — Docker Compose waits for the database healthcheck, then the API migrates, seeds and starts; data lives in a named volume
-- **Tested Against Real PostgreSQL** — 124 integration and model tests with `node:test` + Supertest on a separate test database
+- **REST API** - CRUD for users, announcements, job postings and applications, with filters (`?role=`, `?category=`, `?workMode=`, `?status=`, `?search=`) and plain JSON responses
+- **MVC with Dual Controllers** - Every resource has an API controller (JSON, `/api/...`) and a web controller (HTML pages); both share one service layer
+- **Relational Schema** - `users 1 ──< N job_postings` and `users N >──< M job_postings` through `applications`, with `ON DELETE CASCADE` on every foreign key
+- **Nested Routes** - `/api/users/:id/jobs`, `/api/users/:id/applications`, `/api/jobs/:id/applications`; the parent always comes from the URL
+- **Duplicate Protection** - One application per user per job, checked in the service *and* by a `UNIQUE` constraint; duplicates return `409 Conflict`
+- **Validation Everywhere** - Request bodies are validated in the service layer (400 with per-field details) and repeated as `CHECK` constraints in the database
+- **SQL Migrations & Seeding** - Versioned migrations tracked in `schema_migrations` (one transaction per file, advisory lock), idempotent seeds and factories
+- **Server-Rendered UI** - EJS pages with live search, filters, statistics and `<dialog>` forms; every action also works **without JavaScript** through plain form posts
+- **Burgundy / Off-White Design** - Custom stylesheet with serif headings, square corners on every element, no UI framework and no external assets
+- **Swagger Documentation** - Full OpenAPI 3.0 document at `/api/docs`, including schemas, filters and error responses
+- **One-Command Startup** - Docker Compose waits for the database healthcheck, then the API migrates, seeds and starts; data lives in a named volume
+- **Tested Against Real PostgreSQL** - 129 integration, model and isolation tests with `node:test` + Supertest on a separate test database
 
 ## Architecture
 
@@ -173,7 +173,7 @@ Responses are plain JSON. Lists are arrays, and their size is also in the `X-Tot
 | Endpoint | Description | Errors |
 |:---|:---|:---|
 | `GET /api/users/:id/jobs` | Jobs posted by the user | 404 |
-| `POST /api/users/:id/jobs` | Post a job as this user — the poster comes **only from the URL** | 400, 404 |
+| `POST /api/users/:id/jobs` | Post a job as this user - the poster comes **only from the URL** | 400, 404 |
 | `GET /api/jobs` | List, newest first (`?userId=`, `?workMode=`, `?search=`) | 400 |
 | `POST /api/jobs` | Create with the poster as `userId` in the body | 400, 404 |
 | `GET` · `PUT` · `PATCH` · `DELETE /api/jobs/:id` | Read, replace, update, delete (cascades to applications) | 400, 404 |
@@ -210,7 +210,7 @@ curl -X POST http://localhost:3000/api/users/6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e0
   -H "Content-Type: application/json" \
   -d '{"title":"QA Engineer","company":"Galata Software","workMode":"remote"}'
 
-# Mert applies — sending the same request twice returns 409
+# Mert applies - sending the same request twice returns 409
 curl -X POST http://localhost:3000/api/jobs/<jobId>/applications \
   -H "Content-Type: application/json" \
   -d '{"userId":"6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e02","coverLetter":"Final-year student, keen on testing."}'
@@ -259,12 +259,12 @@ Sample data comes from `db/seeds/*.sql` (users, announcements) and from the **fa
 ## Testing
 
 ```bash
-docker compose up -d db        # the tests need a PostgreSQL server
 cd backend
+npm ci
 npm test
 ```
 
-The tests run against a **separate database** (`alumni_tracking_test`, created automatically when the user is allowed to). It is migrated once, then truncated and re-seeded before each test. Test files run one at a time because they share it.
+Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. Install development dependencies, including the optional platform binary. Run as a regular user. The runner rejects inherited database settings and does not load the application environment file. Each connection checks the server, port, role, database and run identifier before use. Test files run serially and reload sample data between cases.
 
 | Suite | Tests | Covers |
 |:---|:---:|:---|
@@ -278,7 +278,8 @@ The tests run against a **separate database** (`alumni_tracking_test`, created a
 | `jobs.web.test.js` | 8 | Job board, detail page, post / apply / delete forms |
 | `applications.api.test.js` | 11 | Apply, 409 body, concurrent duplicate requests, status changes, cascades |
 | `applications.web.test.js` | 5 | Tracking page, form fallbacks, duplicate message |
-| **Total** | **124** | |
+| `isolation.test.js` | 5 | Database identity, ports, TCP, DNS and UDP |
+| **Total** | **129** | |
 
 ## Project Structure
 
@@ -337,21 +338,20 @@ Every value is optional. Docker Compose and the app fall back to the defaults be
 | `DB_PASSWORD` | `alumni_app_pw` | PostgreSQL password |
 | `DB_NAME` | `alumni_tracking` | Database name |
 | `DB_EXTERNAL_PORT` | `5432` | Host port published for PostgreSQL |
-| `TEST_DB_NAME` | `alumni_tracking_test` | Database used by `npm test` |
 | `SEED_ON_START` | `true` | Load the sample data on every start |
 
 ## Weekly Progress
 
-- [x] **Weeks 1–3** — Express setup, health / hello / sum endpoints, home and about pages, Docker Compose, in-memory user CRUD, Swagger docs
-- [x] **Week 4 (in class)** — MVC refactor: `UserModel`, separate API and web controllers, `/users` page
-- [x] **Week 4 (homework)** — Announcements with the same MVC pattern and an `/announcements` board
-- [x] **Week 5** — PostgreSQL persistence, SQL migrations, seeds, `pgdata` volume, [ddd.md](ddd.md)
-- [x] **Week 6 (in class)** — Job postings (1:N) and applications (N:M), nested routes, 409 on duplicate application, factory seeding
-- [x] **Week 6 (homework)** — Pages for job postings and applications
+- [x] **Weeks 1-3** - Express setup, health / hello / sum endpoints, home and about pages, Docker Compose, in-memory user CRUD, Swagger docs
+- [x] **Week 4 (in class)** - MVC refactor: `UserModel`, separate API and web controllers, `/users` page
+- [x] **Week 4 (homework)** - Announcements with the same MVC pattern and an `/announcements` board
+- [x] **Week 5** - PostgreSQL persistence, SQL migrations, seeds, `pgdata` volume, [ddd.md](ddd.md)
+- [x] **Week 6 (in class)** - Job postings (1:N) and applications (N:M), nested routes, 409 on duplicate application, factory seeding
+- [x] **Week 6 (homework)** - Pages for job postings and applications
 - [x] Plain JSON responses, burgundy / off-white redesign, dependency audit clean
 
 ---
 
 <p align="center">
-  <sub>Built as course work — from an in-memory API to a relational, tested, one-command stack.</sub>
+  <sub>Built as course work - from an in-memory API to a relational, tested, one-command stack.</sub>
 </p>

@@ -70,7 +70,7 @@
 
     dialog.querySelectorAll('[data-field]').forEach(function (el) {
       const value = record ? record[el.dataset.field] : '';
-      el.textContent = value === null || value === undefined || value === '' ? '—' : value;
+      el.textContent = value === null || value === undefined || value === '' ? '-' : value;
     });
   }
 

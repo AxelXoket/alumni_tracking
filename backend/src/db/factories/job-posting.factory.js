@@ -33,7 +33,7 @@ const SAMPLE_JOBS = [
   },
   {
     id: '9d4e2b71-0c6a-4f3e-8a15-6b2c7d9e1f03',
-    title: 'Teaching Assistant – Algorithms',
+    title: 'Teaching Assistant - Algorithms',
     company: 'Computer Engineering Department',
     location: 'Main campus',
     workMode: 'onsite',

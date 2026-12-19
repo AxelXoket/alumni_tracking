@@ -52,13 +52,13 @@
               <span class="avatar" aria-hidden="true"><%= initials(user.name) %></span>
               <div>
                 <a href="/users/<%= user.id %>" class="person__name"><%= user.name %></a>
-                <div class="person__meta"><%= user.department || '—' %></div>
+                <div class="person__meta"><%= user.department || '-' %></div>
               </div>
             </div>
           </td>
           <td><a href="mailto:<%= user.email %>"><%= user.email %></a></td>
           <td><span class="badge badge--<%= user.role %>"><%= user.role %></span></td>
-          <td><%= user.graduationYear || '—' %></td>
+          <td><%= user.graduationYear || '-' %></td>
           <td><%= formatDate(user.createdAt) %></td>
           <td>
             <div class="actions">

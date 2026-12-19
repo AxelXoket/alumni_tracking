@@ -2,9 +2,9 @@ const { describe, it, before, after } = require('node:test');
 const { prepareDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const createApp = require('../src/app');
+const testServer = require('./helpers/server');
 
-const app = createApp();
+const app = testServer();
 
 before(prepareDatabase);
 after(closeDatabase);

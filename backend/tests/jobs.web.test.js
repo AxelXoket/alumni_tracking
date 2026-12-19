@@ -2,11 +2,11 @@ const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const createApp = require('../src/app');
+const testServer = require('./helpers/server');
 const { jobPostingModel } = require('../src/models/job-posting.model');
 const { applicationModel } = require('../src/models/application.model');
 
-const app = createApp();
+const app = testServer();
 const ELIF = '6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e01';
 const AYSE = '6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e03';
 const JOB_ID = '9d4e2b71-0c6a-4f3e-8a15-6b2c7d9e1f01';

@@ -62,7 +62,7 @@
         <tr>
           <td><a href="/users/<%= application.userId %>"><%= application.candidate.name %></a></td>
           <td><span class="badge badge--status-<%= application.status %>"><%= application.status %></span></td>
-          <td class="muted"><%= application.coverLetter || '—' %></td>
+          <td class="muted"><%= application.coverLetter || '-' %></td>
           <td><%= formatDate(application.createdAt) %></td>
         </tr>
         <% }) %>

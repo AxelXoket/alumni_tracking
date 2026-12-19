@@ -34,7 +34,7 @@ async function indexForUser(req, res) {
   reply.list(res, await jobService.listJobsOfUser(req.params.id));
 }
 
-// POST /api/users/:id/jobs — the poster is taken from the URL only
+// POST /api/users/:id/jobs - the poster is taken from the URL only
 async function storeForUser(req, res) {
   reply.created(res, await jobService.createJobForUser(req.params.id, req.body));
 }
@@ -44,7 +44,7 @@ async function applications(req, res) {
   reply.list(res, await applicationService.listApplicationsOfJob(req.params.id));
 }
 
-// POST /api/jobs/:id/applications — 409 if the user already applied
+// POST /api/jobs/:id/applications - 409 if the user already applied
 async function apply(req, res) {
   reply.created(res, await applicationService.apply(req.params.id, req.body));
 }

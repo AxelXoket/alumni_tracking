@@ -2,9 +2,9 @@ const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const createApp = require('../src/app');
+const testServer = require('./helpers/server');
 
-const app = createApp();
+const app = testServer();
 const SEEDED_ID = '6f1c2a8e-3b7d-4c51-9a2e-0d4f8b6c1e01';
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
