@@ -28,6 +28,7 @@
       <a class="btn" href="/jobs/<%= job.id %>/edit">Edit</a>
       <a class="btn" href="/jobs/<%= job.id %>/applications">Review applications</a>
       <form method="post" action="/jobs/<%= job.id %>/delete" class="inline-form" data-confirm="Delete this job posting and all of its applications?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button type="submit" class="btn btn--danger">Delete</button>
       </form>
     </div>
@@ -40,6 +41,7 @@
     <% } else { %>
     <form method="post" action="/jobs/<%= job.id %>/apply" data-endpoint="/api/jobs/<%= job.id %>/applications"
           data-method="POST" data-success="applied" data-redirect="/jobs/<%= job.id %>" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
       <p class="form-error" role="alert" <%= problem ? '' : 'hidden' %>><%= problem || '' %></p>
       <label class="field"><span>Candidate *</span>
         <select class="input" name="userId" required>

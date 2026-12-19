@@ -81,6 +81,7 @@
 
 <dialog id="application-form-dialog" class="dialog" aria-labelledby="application-form-title">
   <form method="post" action="/applications" data-endpoint="/api/applications" data-method="POST" data-success="applied" class="dialog__body">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="application-form-title">New application</h2>
       <button type="button" class="btn btn--ghost btn--sm" data-close aria-label="Close">&times;</button>
@@ -96,6 +97,7 @@
 
 <dialog id="status-dialog" class="dialog dialog--narrow" aria-labelledby="status-title">
   <form method="post" action="#" data-endpoint="#" data-method="PATCH" data-success="updated" class="dialog__body">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="status-title">Change status</h2>
       <button type="button" class="btn btn--ghost btn--sm" data-close aria-label="Close">&times;</button>

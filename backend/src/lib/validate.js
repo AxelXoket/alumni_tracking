@@ -34,6 +34,11 @@ function checkValue(field, raw, rule) {
     return { value: candidate };
   }
 
+  if (rule.type === 'boolean') {
+    if ([true, false, 'true', 'false'].includes(raw)) return { value: String(raw) === 'true' };
+    return { error: field + ' must be true or false' };
+  }
+
   if (rule.type === 'integer') {
     const number = typeof raw === 'string' && /^-?\d+$/.test(raw.trim()) ? Number(raw) : raw;
     if (!Number.isInteger(number)) return { error: `${field} must be a whole number` };

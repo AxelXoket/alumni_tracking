@@ -20,6 +20,7 @@ async function prepareDatabase() {
 async function resetDatabase() {
   await db.getPool().query('TRUNCATE users, announcements CASCADE');
   await seed({ log: quiet });
+  await require('./member').enableAdmin();
 }
 
 function closeDatabase() {

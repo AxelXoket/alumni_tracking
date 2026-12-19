@@ -96,8 +96,12 @@ and administrators.
 | `graduation_year` | `smallint` | yes | | between 1950 and 2100 |
 | `created_at` | `timestamptz` | no | `now()` | |
 | `updated_at` | `timestamptz` | no | `now()` | refreshed by trigger |
+| `password_hash` | `text` | yes | | Argon2id, null until activation |
+| `email_verified` | `boolean` | no | false | reset on address change |
+| `session_version` | `integer` | no | 0 | increases on logout, email, password or role change |
 
-Migration 004 will extend names and departments and add professional profiles and alumni status.
+Only public profile columns are mapped to user objects. Authentication reads credentials separately.
+`account_links` stores a digest, user UUID, purpose (activate, verify, reset), address at issue time, expiry and consumption time. Deleting a user removes these links. A replacement invalidates earlier links for the same purpose. The application never stores the readable key in the database.
 
 ### 3.2 `announcements`
 
@@ -338,7 +342,7 @@ Unlinked notices remain readable. See section 3.2 for the publication rules.
 | `001_create_users_and_announcements.sql` | `set_updated_at()` trigger function, `users`, `announcements`, their constraints, indexes and triggers |
 | `002_create_job_postings_and_applications.sql` | `job_postings` (FK to users), `applications` (FKs to users and job_postings, unique pair), cascades, indexes, triggers |
 | `003_expand_records.sql` | Notice publishers and dates, job lifecycle, resume URLs, withdrawal and lossless title validation |
-| `004_accounts.sql` (planned) | Profiles, alumni status and sign-in details |
+| `004_accounts.sql` | Profiles, alumni status and sign-in details |
 
 ## 8. Seed data
 

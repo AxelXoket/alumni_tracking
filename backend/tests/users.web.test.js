@@ -1,7 +1,7 @@
 const { describe, it, before, beforeEach, after } = require('node:test');
 const { prepareDatabase, resetDatabase, closeDatabase } = require('./helpers/database');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const { member: request } = require('./helpers/member');
 const testServer = require('./helpers/server');
 const { userModel } = require('../src/models/user.model');
 

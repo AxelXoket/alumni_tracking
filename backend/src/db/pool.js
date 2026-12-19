@@ -30,4 +30,19 @@ async function close() {
   }
 }
 
-module.exports = { getPool, ping, close };
+async function transaction(action) {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await action(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { getPool, ping, close, transaction };

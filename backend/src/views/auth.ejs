@@ -1,0 +1,29 @@
+<%- include('partials/header') %>
+<section class="card editor">
+  <p class="eyebrow">Member access</p>
+  <h1><%= title %></h1>
+  <% if (problem) { %><p class="form-error" role="alert"><%= problem %></p><% } %>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= nextPath %>">
+    <% if (mode === 'register') { %>
+      <%- include('partials/fields') %>
+    <% } else if (mode === 'login') { %>
+      <label class="field">Email<input class="input" name="email" type="email" autocomplete="username" required value="<%= values.email || '' %>"></label>
+    <% } else if (mode === 'activate') { %>
+      <input type="hidden" name="token" value="<%= token %>">
+    <% } else { %>
+      <p>End all sessions on this account?</p>
+    <% } %>
+    <% if (mode !== 'logout') { %>
+      <label class="field">Password<input class="input" type="password" name="password" required maxlength="128" autocomplete="<%= mode === 'login' ? 'current-password' : 'new-password' %>"></label>
+      <% if (mode !== 'login') { %>
+        <label class="field">Repeat password<input class="input" type="password" name="confirmPassword" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <small>Use 12 to 128 characters.</small>
+      <% } %>
+    <% } %>
+    <button class="btn btn--primary" type="submit"><%= title %></button>
+    <% if (mode === 'login') { %><a href="/register">Create account</a><% } %>
+  </form>
+</section>
+<%- include('partials/footer') %>

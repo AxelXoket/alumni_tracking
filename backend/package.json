@@ -9,6 +9,7 @@
     "dev": "node --watch src/index.js",
     "test": "node tests/run.js",
     "test:browser": "node tests/run.js tests/browser.js",
+    "first-admin": "node src/db/first-admin.js",
     "migrate": "node src/db/migrate.js",
     "seed": "node src/db/seed.js"
   },
@@ -18,11 +19,14 @@
   "author": "AxelXoket",
   "license": "MIT",
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "cookie-parser": "1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
+    "jsonwebtoken": "9.0.3",
     "morgan": "^1.12.1",
     "pg": "^8.13.1",
     "swagger-ui-express": "^5.0.1"
@@ -30,6 +34,6 @@
   "devDependencies": {
     "embedded-postgres": "16.16.0-beta.19",
     "playwright-core": "1.66.1",
-    "supertest": "^7.1.0"
+    "supertest": "7.3.2"
   }
 }

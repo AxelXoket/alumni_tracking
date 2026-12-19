@@ -9,7 +9,7 @@
     <% for (const option of type) {
       const [key, text] = Array.isArray(option) ? option : [option, option.replaceAll('_', ' ')];
     %>
-    <option value="<%= key %>" <%= value === key ? 'selected' : '' %>><%= text %></option>
+    <option value="<%= key %>" <%= String(value) === key ? 'selected' : '' %>><%= text %></option>
     <% } %>
   </select>
   <% } else if (type === 'textarea') { %>

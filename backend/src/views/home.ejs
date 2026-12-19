@@ -2,6 +2,7 @@
 <section class="front">
   <div class="front__copy">
     <p class="eyebrow">Alumni network</p>
+    <% if (account) { %><p><%= account.emailVerified ? 'Email verified' : 'Email verification pending' %></p><% } %>
     <h1>After graduation<span>.</span></h1>
     <p>Find opportunities, follow department news and stay in touch.</p>
     <div class="page-head__actions">

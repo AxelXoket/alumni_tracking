@@ -79,6 +79,7 @@
 <dialog id="announcement-form-dialog" class="dialog" aria-labelledby="announcement-form-title">
   <form method="post" action="/announcements" data-endpoint="/api/announcements" data-method="POST" data-success="created"
         data-edit-method="PUT" data-edit-success="updated" class="dialog__body">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="announcement-form-title" data-title-create="New announcement" data-title-edit="Edit announcement">New announcement</h2>
       <button type="button" class="btn btn--ghost btn--sm" data-close aria-label="Close">&times;</button>

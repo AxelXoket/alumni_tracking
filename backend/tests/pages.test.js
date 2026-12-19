@@ -1,6 +1,6 @@
 const { it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const request = require('supertest');
+const { member: request } = require('./helpers/member');
 const { prepareDatabase, closeDatabase } = require('./helpers/database');
 const testServer = require('./helpers/server');
 const { userModel } = require('../src/models/user.model');

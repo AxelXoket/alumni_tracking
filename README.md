@@ -133,6 +133,14 @@ npm run dev                    # migrates, seeds and restarts on file changes
 | `npm run test:browser` | Run responsive and keyboard tests with installed Chrome in headless mode |
 | `npm test` | Run the test suite against the test database |
 
+## Accounts
+
+Register as a student or graduate at `/register`. Sign in at `/login`. The browser stores an HttpOnly cookie. Include the form token on writes. JSON clients can send the token from `POST /api/auth/register` or `POST /api/auth/login` as `Authorization: Bearer <token>`. Read the current profile with `GET /api/auth/me`. Use `POST /api/auth/logout` to end all sessions on that account.
+
+Existing records have no default password. A one-time link sets the first password at `/activate` or `POST /api/auth/activate`. Run `npm run first-admin -- <account-uuid>` from `backend` only for a verified account when no active administrator exists.
+
+Passwords use Argon2id. Sessions last eight hours. Production requires an HTTPS `APP_URL` and a private `JWT_SECRET` with at least 32 random bytes. Development creates a temporary secret if absent. Restarting then ends existing sessions.
+
 ## API Endpoints
 
 Responses are plain JSON. Lists are arrays, and their size is also in the `X-Total-Count` header. Single resources are objects. Errors share one shape:
@@ -272,6 +280,7 @@ PostgreSQL 16 stores all data. The full design is in the **[Data Design Document
 | `001_create_users_and_announcements.sql` | `set_updated_at()` trigger function, users, announcements |
 | `002_create_job_postings_and_applications.sql` | job_postings, applications, foreign keys, cascades, indexes |
 | `003_expand_records.sql` | Notice dates and publishers, job status and details, application withdrawal and resume URL |
+| `004_accounts.sql` | Profile extensions, authentication and single-use account links |
 
 Sample data comes from `db/seeds/*.sql` (users, announcements) and from the **factories** in `db/factories/` (job postings, applications). The factories also provide `build()` / `create()` helpers for the tests. All seeding is idempotent (`ON CONFLICT DO NOTHING`).
 
@@ -303,7 +312,8 @@ Each run starts a disposable PostgreSQL 16 cluster on a random loopback port. In
 | `upgrade.test.js` | 1 | Rollback, concurrent migration and preservation of older rows |
 | `relations.test.js` | 4 | Parent checks, query intersections, content negotiation and OpenAPI |
 | `pages.test.js` | 4 | Counts, editors, linked views and server filters |
-| **Total** | **151** | |
+| `auth.test.js` | 6 | Registration, activation, sessions, form protection and first administrator |
+| **Total** | **157** | |
 
 Browser checks run separately. See [brand.md](brand.md) for the project identity and [DESIGN.md](DESIGN.md) for layout and interactions.
 

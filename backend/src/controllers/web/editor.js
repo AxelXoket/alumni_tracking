@@ -17,8 +17,10 @@ function fields(area, editing, users = [], positions = []) {
   const userSelect = ['userId', 'Account', users.map((user) => [user.id, user.name]), true];
   switch (area) {
     case 'users': return [
-      ['name', 'Full name', 'text', true, 100], ['email', 'Email', 'email', true, 255],
-      ['role', 'Role', people.ROLES], ['department', 'Department', 'text', false, 120],
+      ['name', 'Full name', 'text', true, 120], ['email', 'Email', 'email', true, 255],
+      ['role', 'Role', people.ROLES], ['department', 'Department', 'text', false, 150],
+      ['company', 'Company', 'text', false, 150], ['jobTitle', 'Job title', 'text', false, 150],
+      ['bio', 'Biography', 'textarea', false, 2000], ['isAlumni', 'Graduate', [['true','Yes'],['false','No']]],
       ['graduationYear', 'Graduation year', 'number'],
     ];
     case 'announcements': return [

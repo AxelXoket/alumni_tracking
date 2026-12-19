@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrf %>">
   <title><%= title %> · <%= appName %></title>
   <link rel="stylesheet" href="/css/main.css">
 </head>
@@ -23,6 +24,8 @@
           { key: 'applications', href: '/applications', label: 'Applications' },
           { key: 'about', href: '/about', label: 'About' },
         ]; %>
+        <% if (account) links.push({ key: 'logout', href: '/logout', label: 'Log out' });
+           else links.push({ key: 'login', href: '/login', label: 'Log in' }, { key: 'register', href: '/register', label: 'Register' }); %>
         <% links.forEach((link) => { %>
           <a href="<%= link.href %>" <% if (typeof active !== 'undefined' && active === link.key) { %>aria-current="page"<% } %> class="nav__link<%= typeof active !== 'undefined' && active === link.key ? ' is-active' : '' %>"><%= link.label %></a>
         <% }) %>

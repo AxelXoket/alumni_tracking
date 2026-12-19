@@ -40,7 +40,8 @@ describe('UserModel (PostgreSQL)', () => {
   it('maps rows to camelCase objects with ISO timestamps', async () => {
     const user = await userModel.findById(SEEDED_ID);
     assert.deepEqual(Object.keys(user).sort(), [
-      'createdAt', 'department', 'email', 'graduationYear', 'id', 'name', 'role', 'updatedAt',
+      'avatarUrl', 'bio', 'company', 'createdAt', 'department', 'email', 'emailVerified',
+      'graduationYear', 'id', 'isAlumni', 'jobTitle', 'name', 'role', 'updatedAt',
     ]);
     assert.equal(user.graduationYear, 2019);
     assert.equal(user.createdAt, '2025-09-01T09:00:00.000Z');

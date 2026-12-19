@@ -5,7 +5,7 @@ const { validate, EMAIL_PATTERN } = require('../lib/validate');
 const ROLES = ['alumni', 'student', 'faculty', 'admin'];
 
 const USER_SCHEMA = {
-  name: { required: true, min: 2, max: 100 },
+  name: { required: true, min: 2, max: 120 },
   email: {
     required: true,
     max: 255,
@@ -14,7 +14,12 @@ const USER_SCHEMA = {
     patternMessage: 'email must be a valid email address',
   },
   role: { oneOf: ROLES, default: 'alumni' },
-  department: { max: 120 },
+  department: { max: 150 },
+  company: { max: 150 },
+  jobTitle: { max: 150 },
+  bio: { max: 2000 },
+  avatarUrl: { type: 'https', max: 500 },
+  isAlumni: { type: 'boolean' },
   graduationYear: { type: 'integer', minValue: 1950, maxValue: 2100 },
 };
 
@@ -78,6 +83,7 @@ async function getRoleCounts() {
 }
 
 module.exports = {
+  USER_SCHEMA,
   ROLES,
   listUsers,
   getUser,

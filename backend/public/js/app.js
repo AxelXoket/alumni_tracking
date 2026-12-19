@@ -153,7 +153,8 @@
 
     fetch(form.dataset.endpoint, {
       method: method,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
       body: method === 'DELETE' ? undefined : JSON.stringify(serialize(form)),
     })
       .then(function (res) {

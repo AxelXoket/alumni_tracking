@@ -94,10 +94,14 @@ const { STATUSES } = require('../models/application.model');
 const { CATEGORIES, PRIORITIES } = require('../models/announcement.model');
 
 const userFields = {
-  name: { type: 'string', minLength: 2, maxLength: 100, example: 'Zeynep Arslan' },
+  name: { type: 'string', minLength: 2, maxLength: 120, example: 'Zeynep Arslan' },
   email: { type: 'string', format: 'email', example: 'zeynep.arslan@alumni.example.edu' },
   role: { type: 'string', enum: ROLES, default: 'alumni' },
-  department: { type: 'string', maxLength: 120, nullable: true, example: 'Computer Engineering' },
+  company: { type: 'string', maxLength: 150, nullable: true },
+  jobTitle: { type: 'string', maxLength: 150, nullable: true },
+  bio: { type: 'string', maxLength: 2000, nullable: true },
+  isAlumni: { type: 'boolean' }, avatarUrl: { type: 'string', format: 'uri', nullable: true },
+  department: { type: 'string', maxLength: 150, nullable: true, example: 'Computer Engineering' },
   graduationYear: { type: 'integer', minimum: 1950, maximum: 2100, nullable: true, example: 2021 },
 };
 
@@ -393,5 +397,24 @@ for (const item of Object.values(paths)) {
   if (!item.delete) continue;
   item.delete.parameters = [{ in: 'header', name: 'Prefer', schema: { type: 'string', example: 'return=minimal' } }];
   item.delete.responses[204] = { description: 'Deleted without a response body' };
+}
+const signed = [{ bearerAuth: [] }, { sessionCookie: [] }];
+for (const name of ['login', 'register', 'activate', 'logout', 'me']) {
+  const secured = name === 'me' || name === 'logout';
+  const empty = ['logout', 'activate'].includes(name);
+  const success = name === 'me' ? ref('User') : summary({ user: ref('User'), token: { type: 'string' } });
+  paths['/api/auth/' + name] = { [name === 'me' ? 'get' : 'post']: {
+    summary: 'Account ' + name, tags: ['Accounts'], security: secured ? signed : [],
+    ...secured ? {} : { requestBody: { required: true, ...json({
+      type: 'object', required: ['password', name === 'activate' ? 'token' : 'email', ...name === 'register' ? ['name'] : []],
+      properties: { ...name === 'register' ? { ...userFields, role: { type: 'string', enum: ['student','alumni'] } } : {},
+        ...name === 'activate' ? { token: { type: 'string' } } : { email: userFields.email },
+        password: { type: 'string', format: 'password' } },
+    }) } },
+    responses: {
+      [empty ? 204 : name === 'register' ? 201 : 200]: empty ? { description: 'Complete' } : ok('Account', success),
+      400: errorResponse('Invalid input'), 401: errorResponse('Invalid session or credentials'), 409: errorResponse('Duplicate email'),
+    },
+  } };
 }
 module.exports = document;

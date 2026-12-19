@@ -91,6 +91,7 @@
 
 <dialog id="job-form-dialog" class="dialog" aria-labelledby="job-form-title">
   <form method="post" action="/jobs" data-endpoint="/api/jobs" data-method="POST" data-success="created" class="dialog__body">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="job-form-title">Post a job</h2>
       <button type="button" class="btn btn--ghost btn--sm" data-close aria-label="Close">&times;</button>
@@ -106,6 +107,7 @@
 
 <dialog id="apply-dialog" class="dialog" aria-labelledby="apply-title">
   <form method="post" action="#" data-endpoint="#" data-method="POST" data-success="applied" class="dialog__body">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="apply-title">Apply</h2>
       <button type="button" class="btn btn--ghost btn--sm" data-close aria-label="Close">&times;</button>

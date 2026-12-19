@@ -84,6 +84,7 @@
 <dialog id="user-form-dialog" class="dialog" aria-labelledby="user-form-title">
   <form method="post" action="/users" data-endpoint="/api/users" data-method="POST" data-success="created"
         data-edit-method="PUT" data-edit-success="updated" class="dialog__body">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <header class="dialog__head">
       <h2 id="user-form-title" data-title-create="New user" data-title-edit="Edit user">New user</h2>
       <button type="button" class="btn btn--ghost btn--sm" data-close aria-label="Close">&times;</button>

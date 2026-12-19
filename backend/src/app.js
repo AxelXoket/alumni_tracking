@@ -18,6 +18,7 @@ function createApp({ logs, production = config.isProduction } = {}) {
 
   app.use(
     helmet({
+      referrerPolicy: { policy: 'strict-origin' },
       contentSecurityPolicy: {
         directives: {
           // Swagger UI ships an inline style block; everything else is external
@@ -28,12 +29,17 @@ function createApp({ logs, production = config.isProduction } = {}) {
       },
     }),
   );
-  app.use(cors());
+  app.use(cors({ origin: config.session.origin, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: config.isProduction ? '1h' : 0 }));
 
   app.locals.appName = config.appName;
+  app.locals.account = null;
+  app.locals.csrf = '';
+  app.use(require('cookie-parser')());
+  app.use(require('./middleware/session').identify);
+  app.use(require('./routes/auth'));
 
   app.get(['/404', '/404.html'], (req, res) => {
     const origin = String(req.query.path || '').split('?')[0].slice(0, 200);

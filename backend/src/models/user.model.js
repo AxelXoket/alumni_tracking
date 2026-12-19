@@ -10,7 +10,8 @@ const { likePattern } = require('../lib/sql');
  * columns to the camelCase objects the API returns.
  */
 
-const COLUMNS = 'id, name, email, role, department, graduation_year, created_at, updated_at';
+const COLUMNS = 'id, name, email, role, department, graduation_year, created_at, updated_at, ' +
+  "company, job_title, bio, avatar_url, COALESCE(is_alumni, role = 'alumni') AS is_alumni, email_verified";
 
 const FIELD_COLUMNS = {
   name: 'name',
@@ -18,6 +19,7 @@ const FIELD_COLUMNS = {
   role: 'role',
   department: 'department',
   graduationYear: 'graduation_year',
+  company: 'company', jobTitle: 'job_title', bio: 'bio', avatarUrl: 'avatar_url', isAlumni: 'is_alumni',
 };
 
 function toUser(row) {
@@ -29,6 +31,8 @@ function toUser(row) {
     role: row.role,
     department: row.department,
     graduationYear: row.graduation_year,
+    isAlumni: row.is_alumni, company: row.company, jobTitle: row.job_title,
+    bio: row.bio, avatarUrl: row.avatar_url, emailVerified: row.email_verified,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -61,6 +65,12 @@ class UserModel {
     return toUser(rows[0]);
   }
 
+  async findSession(id, version) {
+    const { rows } = await db.getPool().query(
+      `SELECT ${COLUMNS} FROM users WHERE id = $1 AND session_version = $2 AND password_hash IS NOT NULL`, [id, version]);
+    return toUser(rows[0]);
+  }
+
   async findByEmail(email) {
     const { rows } = await db.getPool().query(`SELECT ${COLUMNS} FROM users WHERE lower(email) = lower($1)`, [email]);
     return toUser(rows[0]);
@@ -68,10 +78,12 @@ class UserModel {
 
   async create(data) {
     const { rows } = await db.getPool().query(
-      `INSERT INTO users (name, email, role, department, graduation_year)
-       VALUES ($1, $2, COALESCE($3, 'alumni'), $4, $5)
+      `INSERT INTO users (name, email, role, department, graduation_year, company, job_title, bio, avatar_url,
+                               is_alumni, password_hash)
+       VALUES ($1, $2, COALESCE($3, 'alumni'), $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING ${COLUMNS}`,
-      [data.name, data.email, data.role ?? null, data.department ?? null, data.graduationYear ?? null],
+      [data.name, data.email, data.role ?? null, data.department ?? null, data.graduationYear ?? null,
+        data.company, data.jobTitle, data.bio, data.avatarUrl, data.isAlumni, data.passwordHash],
     );
     return toUser(rows[0]);
   }

@@ -37,6 +37,7 @@ after(async () => {
 
 async function openPage(width, javaScriptEnabled = true) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled, serviceWorkers: 'block' });
+  await page.context().addCookies([{ name: 'alumni_session', value: require('./helpers/member').getAdminToken(), url: origin }]);
   page.setDefaultTimeout(5000);
   await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ?
     route.continue() : route.abort());
@@ -72,7 +73,11 @@ for (const width of [360, 768, 1440]) {
     const [candidate] = await fallback.selectOption('aside [name=userId]', { index: 1 });
     await fallback.fill('[name=coverLetter]', 'A new letter');
     await fallback.fill('[name=resumeUrl]', 'http://example.org/cv');
-    await fallback.click('aside button[type=submit]');
+    const [rejected] = await Promise.all([
+      fallback.waitForResponse((r) => r.request().method() === 'POST'),
+      fallback.click('aside button[type=submit]'),
+    ]);
+    assert.equal(rejected.status(), 400, 'Form origin ' + rejected.request().headers().origin);
     await fallback.waitForSelector('aside [role=alert]');
     assert.equal(await fallback.inputValue('aside [name=userId]'), candidate);
     assert.equal(await fallback.inputValue('[name=coverLetter]'), 'A new letter');
@@ -97,7 +102,10 @@ it('reaches forms and retains rejected input without JavaScript', async () => {
   await page.goto(origin + '/announcements/new');
   await page.fill('[name=title]', 'A');
   await page.fill('[name=content]', 'Keep this <text>');
-  await page.click('main button[type=submit]');
+  const [invalid] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST'), page.click('main button[type=submit]'),
+  ]);
+  assert.equal(invalid.status(), 400, 'Editor origin ' + invalid.request().headers().origin);
   await page.waitForSelector('[role=alert]');
   assert.equal(await page.inputValue('[name=content]'), 'Keep this <text>');
   await page.fill('[name=title]', 'Upcoming visit');

@@ -4,6 +4,7 @@
   <h1><%= title %></h1>
   <% if (problem) { %><p class="form-error" role="alert"><%= problem %></p><% } %>
   <form method="post">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="_form" value="page">
     <%- include('partials/fields') %>
     <div class="profile__actions">
